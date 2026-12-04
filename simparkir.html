@@ -1,0 +1,3687 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi NFA Sistem Parkir QR Code</title>
+  <style>
+    /* =====================================================================
+       1. PURE EMBEDDED CSS & DESIGN TOKENS (ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-soft: #eef2ff;
+      --sky: #0ea5e9;
+      --sky-dark: #0284c7;
+      --sky-bright: #38bdf8;
+      --violet: #8b5cf6;
+      --violet-soft: #f5f3ff;
+      --emerald: #10b981;
+      --emerald-soft: #ecfdf5;
+      --amber: #f59e0b;
+      --amber-soft: #fffbeb;
+      --crimson: #ef4444;
+      --crimson-soft: #fef2f2;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 8px 20px -4px rgba(15, 23, 42, 0.12);
+      --shadow-lg: 0 18px 36px -8px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* =====================================================================
+       2. TOP HEADER BAR
+       ===================================================================== */
+    .topbar {
+      height: 52px;
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      font-family: var(--font-mono);
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--violet-soft);
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+      white-space: nowrap;
+      display: none;
+    }
+
+    @media (min-width: 1060px) {
+      .brand-badge { display: inline-block; }
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--indigo-dark);
+      border-color: var(--indigo-dark);
+    }
+
+    .btn-sky {
+      background: var(--sky-dark);
+      border-color: var(--sky-dark);
+      color: #ffffff;
+    }
+
+    .btn-sky:hover:not(:disabled) {
+      background: #0369a1;
+    }
+
+    .btn-violet {
+      background: var(--violet-soft);
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+
+    .btn-violet:hover:not(:disabled) {
+      background: #ede9fe;
+    }
+
+    .btn-danger {
+      background: var(--crimson-soft);
+      border-color: #fecaca;
+      color: #b91c1c;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fee2e2;
+    }
+
+    .select-control, .input-control {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .select-control:focus, .input-control:focus {
+      border-color: var(--indigo);
+      background: #ffffff;
+    }
+
+    /* =====================================================================
+       3. SPLIT-SCREEN WORKSPACE (~54% LEFT GRAPH | ~46% RIGHT PARKING SCENE)
+       ===================================================================== */
+    .split-workspace {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    @media (max-width: 920px) {
+      .split-workspace {
+        flex-direction: column;
+        overflow-y: auto;
+      }
+      html, body {
+        overflow: auto;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+      }
+    }
+
+    /* LEFT COLUMN: NFA GRAPH + TAPE DOCK */
+    .left-column {
+      width: 54%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+    }
+
+    @media (max-width: 920px) {
+      .left-column {
+        width: 100%;
+        height: 540px;
+        border-right: none;
+        border-bottom: 1px solid var(--border-strong);
+      }
+    }
+
+    .graph-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      background-color: #f8fafc;
+      background-image: radial-gradient(#cbd5e1 1.15px, transparent 1.15px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    #graph-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    /* Floating Left Tool Palette */
+    .tool-dock {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .tool-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+    }
+
+    .tool-btn.active {
+      background: var(--indigo-soft);
+      border-color: #c7d2fe;
+      color: var(--indigo);
+    }
+
+    .tool-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .tool-key {
+      font-size: 8.5px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      opacity: 0.78;
+      margin-top: 1px;
+    }
+
+    .tool-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 4px;
+    }
+
+    /* Contextual Inspector Bar */
+    .inspector-bar {
+      position: absolute;
+      top: 12px;
+      left: 64px;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-md);
+      max-width: calc(100% - 76px);
+    }
+
+    .inspector-bar.hidden {
+      display: none;
+    }
+
+    .inspector-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    /* Bottom-Left Zoom & Legend Pill */
+    .zoom-pill {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .pill-box {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .pill-box button {
+      border: none;
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-box button:hover {
+      background: var(--border);
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* =====================================================================
+       4. SVG NODE & TRANSITION ANIMATIONS (HEARTBEAT, SHAKE & WATER FLOW)
+       ===================================================================== */
+    .node-group {
+      cursor: grab;
+    }
+
+    .node-group:active {
+      cursor: grabbing;
+    }
+
+    .node-anim {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    @keyframes lubDubBeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.18); }
+      28% { transform: scale(1.02); }
+      42% { transform: scale(1.12); }
+      60% { transform: scale(1); }
+    }
+
+    @keyframes acceptRingExpand {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      100% { transform: scale(1.8); opacity: 0; }
+    }
+
+    @keyframes rejectDampedShake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-8px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(6px); }
+      75% { transform: translateX(-3px); }
+      90% { transform: translateX(3px); }
+    }
+
+    @keyframes rejectFlashRing {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      100% { transform: scale(1.7); opacity: 0; }
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .node-accept-beat .node-anim {
+      animation: lubDubBeat 1.15s ease-in-out infinite;
+    }
+
+    .accept-pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: acceptRingExpand 1.15s ease-out infinite;
+      pointer-events: none;
+    }
+
+    .node-reject-shake .node-anim {
+      animation: rejectDampedShake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2;
+    }
+
+    .reject-flash-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: rejectFlashRing 0.65s ease-out 2;
+      pointer-events: none;
+    }
+
+    .epsilon-edge-dash {
+      stroke-dasharray: 6 4;
+      animation: dashFlow 1.4s linear infinite;
+    }
+
+    /* =====================================================================
+       5. BOTTOM TAPE & SIMULATION TRANSPORT DOCK (LEFT COLUMN)
+       ===================================================================== */
+    .tape-dock {
+      flex-shrink: 0;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .tape-row-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tape-input {
+      width: 215px;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      user-select: text;
+    }
+
+    .tape-input:focus {
+      outline: none;
+      border-color: var(--indigo);
+      background: #ffffff;
+    }
+
+    .tape-strip {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 3px 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      min-height: 32px;
+    }
+
+    .tape-token {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .tape-token.done {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    .tape-token.current {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+      transform: scale(1.05);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .transport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .transport-btns {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .status-badge {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .status-ready {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-running {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #7dd3fc;
+    }
+
+    .status-accepted {
+      background: var(--emerald-soft);
+      color: #047857;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-rejected {
+      background: var(--crimson-soft);
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    /* =====================================================================
+       6. RIGHT COLUMN: PARKING VISUALIZATION, ARTIFACT CARDS & ACTION PAD
+       ===================================================================== */
+    .right-column {
+      width: 46%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-subtle);
+      padding: 10px 12px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    @media (max-width: 920px) {
+      .right-column {
+        width: 100%;
+      }
+    }
+
+    /* Parking Scene Card */
+    .scene-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 230px;
+    }
+
+    .scene-header {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scene-header-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .live-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .state-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 205px;
+      background: #e0f2fe;
+    }
+
+    #parking-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scene-caption {
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+      padding: 6px 11px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Visual Artifact Cards Strip (Karcis QR, Uang Rp 2.000, Kartu Tap) */
+    .artifacts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 540px) {
+      .artifacts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .artifact-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.22s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .artifact-card.active-glow {
+      border-color: var(--sky);
+      background: #f0f9ff;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -4px rgba(14, 165, 233, 0.28);
+    }
+
+    .artifact-card.verified-glow {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      box-shadow: 0 8px 18px -4px rgba(16, 185, 129, 0.25);
+    }
+
+    .artifact-card.dimmed {
+      opacity: 0.58;
+    }
+
+    .artifact-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .artifact-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .artifact-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .artifact-card.active-glow .artifact-tag {
+      background: #e0f2fe;
+      color: #0369a1;
+      border-color: #7dd3fc;
+    }
+
+    .artifact-card.verified-glow .artifact-tag {
+      background: #d1fae5;
+      color: #047857;
+      border-color: #6ee7b7;
+    }
+
+    .artifact-visual {
+      height: 54px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      padding: 4px;
+    }
+
+    .artifact-desc {
+      font-size: 10.5px;
+      line-height: 1.35;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Interactive Action Buttons Pad (Tombol Aksi Pengendara) */
+    .action-pad-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .action-pad-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .action-pad-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .act-btn {
+      flex: 1 1 auto;
+      min-width: 108px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      box-shadow: 0 2px 0 #cbd5e1;
+      transition: all 0.12s ease;
+    }
+
+    .act-btn:hover {
+      transform: translateY(-1px);
+      background: var(--indigo-soft);
+      border-color: #a5b4fc;
+      color: var(--indigo);
+    }
+
+    .act-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 0 0 #cbd5e1;
+    }
+
+    .act-btn.act-qr {
+      background: #f0f9ff;
+      border-color: #7dd3fc;
+      color: #0369a1;
+      box-shadow: 0 2px 0 #7dd3fc;
+    }
+
+    .act-btn.act-pay {
+      background: #ecfdf5;
+      border-color: #6ee7b7;
+      color: #047857;
+      box-shadow: 0 2px 0 #6ee7b7;
+    }
+
+    .act-btn.act-tap {
+      background: #f5f3ff;
+      border-color: #c4b5fd;
+      color: #5b21b6;
+      box-shadow: 0 2px 0 #c4b5fd;
+    }
+
+    .act-btn.act-reset {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: #be123c;
+      box-shadow: 0 2px 0 #fecdd3;
+      min-width: 78px;
+    }
+
+    /* =====================================================================
+       7. MODALS (SUBSET CONSTRUCTION, 5-TUPLE & TRANSITION TABLE, JSON, SYMBOL)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.44);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      width: 560px;
+      max-width: 100%;
+      max-height: 86vh;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 16px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    .modal-header h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+    }
+
+    .tuple-box {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      border-radius: 9px;
+      user-select: text;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+
+    table.trans-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    table.trans-table th, table.trans-table td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    table.trans-table th {
+      background: var(--bg-subtle);
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    table.trans-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .json-area {
+      width: 100%;
+      min-height: 165px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      resize: vertical;
+      user-select: text;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      z-index: 120;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast-banner.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ===================================================================
+         1. TOP HEADER BAR
+         =================================================================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">QR</div>
+        <div class="brand-title">Simulasi NFA Sistem Parkir QR Code</div>
+        <span class="brand-badge">NFA + ε-Transisi • Sistem Parkir Motor QR Code</span>
+      </div>
+
+      <div class="topbar-controls">
+        <select id="preset-select" class="select-control" aria-label="Pilih Preset NFA">
+          <option value="lengkap">1. NFA Parkir QR Lengkap (Urutan Bebas + ε)</option>
+          <option value="cepat">2. NFA Parkir Cepat (Scan QR → Bayar)</option>
+          <option value="tanpa_eps">3. NFA Uji Tanpa ε (Manual Gerbang)</option>
+        </select>
+
+        <button id="btn-open-subset" class="btn btn-violet" type="button">Subset Construction (NFA → DFA)</button>
+        <button id="btn-open-table" class="btn" type="button">Tabel Transisi &amp; 5-Tuple</button>
+        <button id="btn-auto-layout" class="btn" type="button">Auto-Layout</button>
+        <button id="btn-open-json" class="btn" type="button">Export / Import JSON</button>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         2. SPLIT-SCREEN WORKSPACE
+         =================================================================== -->
+    <main class="split-workspace">
+      <!-- =================================================================
+           LEFT COLUMN (~54%): INTERACTIVE NFA GRAPH + SIMULATION TAPE DOCK
+           ================================================================= -->
+      <section class="left-column" aria-label="Diagram State NFA">
+        <div class="graph-stage" id="graph-stage">
+          <!-- Floating Tool Palette -->
+          <aside class="tool-dock" aria-label="Alat Editor Graf">
+            <button class="tool-btn active" data-tool="select" title="Pilih / Geser State (V)" type="button">
+              <svg viewBox="0 0 24 24"><path d="M5 3l14 9-7 2-3 7z"/></svg>
+              <span class="tool-key">V</span>
+            </button>
+            <button class="tool-btn" data-tool="add-state" title="Tambah State (S)" type="button">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>
+              <span class="tool-key">S</span>
+            </button>
+            <button class="tool-btn" data-tool="add-transition" title="Tambah Transisi (T)" type="button">
+              <svg viewBox="0 0 24 24"><path d="M5 19L19 5M11 5h8v8"/></svg>
+              <span class="tool-key">T</span>
+            </button>
+            <button class="tool-btn" data-tool="delete" title="Hapus State / Transisi (D)" type="button">
+              <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+              <span class="tool-key">D</span>
+            </button>
+            <div class="tool-sep"></div>
+            <button id="btn-fit-view" class="tool-btn" title="Paskan Tampilan Graf" type="button">
+              <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              <span class="tool-key">FIT</span>
+            </button>
+          </aside>
+
+          <!-- Contextual Selection Inspector -->
+          <div id="selection-bar" class="inspector-bar hidden">
+            <span id="sel-type-tag" class="inspector-tag">State</span>
+
+            <div id="sel-node-controls" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <input id="sel-node-label" class="input-control" style="width:118px;" type="text" placeholder="Nama state" />
+              <label class="check-pill">
+                <input id="sel-node-initial" type="checkbox" /> Awal (q₀)
+              </label>
+              <label class="check-pill">
+                <input id="sel-node-accept" type="checkbox" /> Penerima (F)
+              </label>
+            </div>
+
+            <div id="sel-edge-controls" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span id="sel-edge-route" style="font-family:var(--font-mono); font-size:11px; font-weight:700;"></span>
+              <input id="sel-edge-symbols" class="input-control" style="width:155px; font-family:var(--font-mono);" type="text" placeholder="mis. scan_qr, ε" />
+              <button id="btn-insert-eps" class="btn btn-violet" type="button">+ ε</button>
+            </div>
+
+            <button id="btn-delete-selected" class="btn btn-danger" type="button">Hapus</button>
+          </div>
+
+          <!-- Bottom-Left Zoom & Animation Legend -->
+          <div class="zoom-pill">
+            <div class="pill-box">
+              <button id="btn-zoom-out" type="button" title="Perkecil">−</button>
+              <span id="zoom-label" style="font-family:var(--font-mono); font-weight:700; min-width:36px; text-align:center;">100%</span>
+              <button id="btn-zoom-in" type="button" title="Perbesar">+</button>
+            </div>
+            <div class="pill-box">
+              <span><i class="legend-dot" style="background:#0ea5e9;"></i> Aliran Input</span>
+              <span><i class="legend-dot" style="background:#8b5cf6;"></i> Gelombang ε</span>
+              <span><i class="legend-dot" style="background:#10b981;"></i> Diterima</span>
+              <span><i class="legend-dot" style="background:#ef4444;"></i> Ditolak</span>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Graph Canvas -->
+          <svg id="graph-svg" width="100%" height="100%">
+            <defs>
+              <marker id="arrow-default" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#64748b" />
+              </marker>
+              <marker id="arrow-selected" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#4f46e5" />
+              </marker>
+              <marker id="arrow-epsilon" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#8b5cf6" />
+              </marker>
+            </defs>
+            <g id="viewport">
+              <g id="layer-edges"></g>
+              <g id="layer-water"></g>
+              <g id="layer-nodes"></g>
+              <g id="layer-ripples"></g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Bottom Simulation Tape & Transport Dock -->
+        <div class="tape-dock">
+          <div class="tape-row-top">
+            <input id="tape-input" class="tape-input" type="text" value="ambil_karcis ke_keluar scan_qr bayar_2000" placeholder="Token aksi: ambil_karcis ke_keluar..." />
+            <button id="btn-tape-clear" class="btn" type="button" title="Kosongkan pita input">Kosongkan</button>
+            <div id="tape-strip" class="tape-strip" aria-label="Pita Input Simulasi"></div>
+          </div>
+
+          <div class="transport-row">
+            <div class="transport-btns">
+              <button id="btn-sim-reset" class="btn" type="button">Reset</button>
+              <button id="btn-sim-back" class="btn" type="button">◀ Mundur</button>
+              <button id="btn-sim-play" class="btn btn-primary" type="button">▶ Play</button>
+              <button id="btn-sim-step" class="btn btn-sky" type="button">Langkah ▶</button>
+              <select id="sim-speed" class="select-control" aria-label="Kecepatan Simulasi">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+              </select>
+            </div>
+
+            <span id="sim-status-badge" class="status-badge status-ready">SIAP SIMULASI</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================
+           RIGHT COLUMN (~46%): PARKING VISUALIZATION, ARTIFACTS & ACTION PAD
+           ================================================================= -->
+      <section class="right-column" aria-label="Visualisasi Gedung Parkir QR Code">
+        <!-- 1. High-DPI HTML5 Parking Scene Canvas -->
+        <div class="scene-card">
+          <div class="scene-header">
+            <div class="scene-header-title">
+              <span class="live-pulse"></span>
+              <span>Simulasi Visual Area Parkir Gedung</span>
+            </div>
+            <span id="scene-state-chip" class="state-chip">State: q0 (DiLuar)</span>
+          </div>
+
+          <div class="canvas-wrapper" id="canvas-wrapper">
+            <canvas id="parking-canvas"></canvas>
+          </div>
+
+          <div class="scene-caption">
+            <span id="scene-narration">Motor berada di luar gedung. Tekan <strong>ambil_karcis</strong> untuk masuk.</span>
+            <span id="scene-gate-info" style="font-family:var(--font-mono); font-size:10.5px; font-weight:700; color:var(--indigo); white-space:nowrap;">Masuk: TUTUP | Keluar: TUTUP</span>
+          </div>
+        </div>
+
+        <!-- 2. Visual Artifact Cards Strip (Karcis QR Code, Uang Rp 2.000, Kartu Tap E-Money) -->
+        <div class="artifacts-grid">
+          <!-- Card A: Karcis Kertas QR Code -->
+          <div id="card-qr" class="artifact-card dimmed">
+            <div class="artifact-top">
+              <span class="artifact-title">Karcis Kertas QR</span>
+              <span id="tag-qr" class="artifact-tag">Belum Diambil</span>
+            </div>
+            <div class="artifact-visual">
+              <svg width="112" height="44" viewBox="0 0 112 44">
+                <rect x="2" y="2" width="108" height="40" rx="5" fill="#ffffff" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
+                <!-- Mini QR Matrix -->
+                <rect x="9" y="7" width="30" height="30" rx="2" fill="#0f172a"/>
+                <rect x="12" y="10" width="8" height="8" fill="#ffffff"/>
+                <rect x="14" y="12" width="4" height="4" fill="#0f172a"/>
+                <rect x="28" y="10" width="8" height="8" fill="#ffffff"/>
+                <rect x="30" y="12" width="4" height="4" fill="#0f172a"/>
+                <rect x="12" y="26" width="8" height="8" fill="#ffffff"/>
+                <rect x="14" y="28" width="4" height="4" fill="#0f172a"/>
+                <rect x="23" y="21" width="4" height="4" fill="#38bdf8"/>
+                <rect x="29" y="27" width="6" height="6" fill="#ffffff"/>
+                <text x="45" y="18" font-family="monospace" font-size="8.5" font-weight="bold" fill="#0f172a">PARKIR MOTOR</text>
+                <text x="45" y="29" font-family="monospace" font-size="8" font-weight="bold" fill="#0284c7">ID #QR-2026</text>
+                <text x="45" y="38" font-family="monospace" font-size="7" fill="#64748b">TARIF Rp 2.000</text>
+              </svg>
+            </div>
+            <div id="desc-qr" class="artifact-desc">Dicetak dispenser saat motor masuk gerbang.</div>
+          </div>
+
+          <!-- Card B: Uang Tunai Rp 2.000 -->
+          <div id="card-cash" class="artifact-card dimmed">
+            <div class="artifact-top">
+              <span class="artifact-title">Uang Rp 2.000</span>
+              <span id="tag-cash" class="artifact-tag">Tunai Siap</span>
+            </div>
+            <div class="artifact-visual">
+              <svg width="112" height="44" viewBox="0 0 112 44">
+                <rect x="3" y="4" width="106" height="36" rx="5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.3"/>
+                <rect x="7" y="8" width="98" height="28" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="0.8"/>
+                <circle cx="26" cy="22" r="10" fill="#94a3b8"/>
+                <text x="43" y="20" font-family="monospace" font-size="9.5" font-weight="bold" fill="#0f172a">Rp 2.000</text>
+                <text x="43" y="30" font-family="sans-serif" font-size="7" font-weight="bold" fill="#334155">DUA RIBU RUPIAH</text>
+              </svg>
+            </div>
+            <div id="desc-cash" class="artifact-desc">Opsi bayar tunai di loket gerbang keluar.</div>
+          </div>
+
+          <!-- Card C: Kartu Tap E-Money -->
+          <div id="card-tap" class="artifact-card dimmed">
+            <div class="artifact-top">
+              <span class="artifact-title">Kartu Tap E-Money</span>
+              <span id="tag-tap" class="artifact-tag">NFC Siap</span>
+            </div>
+            <div class="artifact-visual">
+              <svg width="112" height="44" viewBox="0 0 112 44">
+                <defs>
+                  <linearGradient id="emoneyGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#4f46e5"/>
+                    <stop offset="100%" stop-color="#0ea5e9"/>
+                  </linearGradient>
+                </defs>
+                <rect x="3" y="4" width="106" height="36" rx="6" fill="url(#emoneyGrad)"/>
+                <rect x="12" y="13" width="14" height="10" rx="2" fill="#fbbf24"/>
+                <!-- NFC Waves -->
+                <path d="M88 16 Q93 22 88 28" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+                <path d="M93 13 Q100 22 93 31" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+                <text x="12" y="34" font-family="monospace" font-size="8" font-weight="bold" fill="#ffffff">E-PARKIR TAP</text>
+              </svg>
+            </div>
+            <div id="desc-tap" class="artifact-desc">Opsi tempel kartu non-tunai Rp 2.000.</div>
+          </div>
+        </div>
+
+        <!-- 3. Interactive Action Pad (Tombol Aksi Pengendara) -->
+        <div class="action-pad-card">
+          <div class="action-pad-header">
+            <span>Tombol Aksi Pengendara (Tambah ke Pita &amp; Jalankan NFA)</span>
+            <span style="font-family:var(--font-mono); color:var(--indigo);">Klik Aksi</span>
+          </div>
+          <div id="action-pad-grid" class="action-pad-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: SUBSET CONSTRUCTION (NFA -> DFA)
+       ===================================================================== -->
+  <div id="modal-subset" class="modal-backdrop hidden">
+    <div class="modal-box" style="width:650px;">
+      <div class="modal-header">
+        <h3>Konstruksi Subset (Konversi ε-NFA Parkir → DFA)</h3>
+        <button id="btn-close-subset" class="btn" type="button">Tutup</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); line-height:1.45;">
+        Menghitung setiap himpunan bagian state yang tertutup terhadap transisi-ε mulai dari <code style="font-family:var(--font-mono);">ε-closure({q₀})</code> untuk membentuk mesin DFA deterministik yang ekuivalen.
+      </p>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <label class="check-pill">
+          <input id="chk-include-trap" type="checkbox" checked /> Sertakan State Jebakan Eksplisit (∅)
+        </label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="btn-compute-subset" class="btn btn-primary" type="button">Hitung Tabel Subset</button>
+          <button id="btn-apply-subset" class="btn btn-sky" type="button" disabled>Terapkan DFA ke Kanvas</button>
+          <button id="btn-restore-nfa" class="btn" type="button" disabled>Kembalikan NFA Asli</button>
+        </div>
+      </div>
+      <div id="subset-table-wrap" class="table-wrap">
+        <div style="padding:12px; font-size:11.5px; color:var(--text-light);">
+          Klik <strong>Hitung Tabel Subset</strong> untuk melihat hasil konversi ε-NFA ke DFA.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: TABEL TRANSISI & DEFINISI FORMAL 5-TUPLE
+       ===================================================================== -->
+  <div id="modal-table" class="modal-backdrop hidden">
+    <div class="modal-box" style="width:660px;">
+      <div class="modal-header">
+        <h3>Definisi Formal 5-Tuple M = (Q, Σ, δ, q₀, F) &amp; Tabel Transisi</h3>
+        <button id="btn-close-table" class="btn" type="button">Tutup</button>
+      </div>
+      <div id="formal-tuple-box" class="tuple-box"></div>
+      <div id="transition-matrix-wrap" class="table-wrap"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: EXPORT / IMPORT JSON
+       ===================================================================== -->
+  <div id="modal-json" class="modal-backdrop hidden">
+    <div class="modal-box" style="width:560px;">
+      <div class="modal-header">
+        <h3>Export / Import Konfigurasi NFA (JSON)</h3>
+        <button id="btn-close-json" class="btn" type="button">Tutup</button>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="btn-download-json" class="btn btn-primary" type="button">Unduh .json</button>
+        <button id="btn-copy-json" class="btn" type="button">Salin JSON</button>
+        <label class="btn" style="cursor:pointer;">
+          Unggah File .json
+          <input id="file-import-json" type="file" accept=".json,application/json" style="display:none;" />
+        </label>
+      </div>
+      <textarea id="json-textarea" class="json-area" spellcheck="false"></textarea>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="btn-load-json-text" class="btn btn-sky" type="button">Muat dari Teks JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: TAMBAH TRANSISI BARU
+       ===================================================================== -->
+  <div id="modal-symbol" class="modal-backdrop hidden">
+    <div class="modal-box" style="width:360px;">
+      <div class="modal-header">
+        <h3 id="symbol-modal-title">Tambah Transisi NFA</h3>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted);">
+        Masukkan simbol aksi dipisahkan koma. Ketik <strong>eps</strong> atau <strong>ε</strong> untuk transisi otomatis tanpa input.
+      </p>
+      <input id="symbol-modal-input" class="input-control" style="font-family:var(--font-mono);" type="text" placeholder="mis. scan_qr, bayar_2000, ε" />
+      <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:4px;">
+        <button id="btn-sym-eps" class="btn btn-violet" type="button">Sisipkan ε</button>
+        <button id="btn-sym-cancel" class="btn" type="button">Batal</button>
+        <button id="btn-sym-ok" class="btn btn-primary" type="button">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. KONSTANTA & 3 PRESET MODEL NFA SISTEM PARKIR QR CODE
+      // =====================================================================
+      const EPS = 'ε';
+      const NODE_R = 28;
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const PRESETS = {
+        lengkap: {
+          name: 'NFA Parkir QR Lengkap (Urutan Bebas + ε)',
+          sampleTape: 'ambil_karcis ke_keluar scan_qr bayar_2000',
+          nodes: [
+            { id: 'q0', label: 'DiLuar',        x: 95,  y: 230, isInitial: true,  isAccept: false },
+            { id: 'q1', label: 'CetakQR',       x: 230, y: 120, isInitial: false, isAccept: false },
+            { id: 'q2', label: 'Terparkir',     x: 380, y: 120, isInitial: false, isAccept: false },
+            { id: 'q3', label: 'AntreKeluar',   x: 380, y: 270, isInitial: false, isAccept: false },
+            { id: 'q4', label: 'QRValid',       x: 545, y: 165, isInitial: false, isAccept: false },
+            { id: 'q5', label: 'Lunas',         x: 545, y: 365, isInitial: false, isAccept: false },
+            { id: 'q6', label: 'Terverifikasi', x: 705, y: 265, isInitial: false, isAccept: false },
+            { id: 'q7', label: 'KeluarSelesai', x: 855, y: 265, isInitial: false, isAccept: true }
+          ],
+          transitions: [
+            { id: 't1', from: 'q0', to: 'q1', symbols: ['ambil_karcis'] },
+            { id: 't2', from: 'q1', to: 'q2', symbols: [EPS] },
+            { id: 't3', from: 'q2', to: 'q3', symbols: ['ke_keluar'] },
+            { id: 't4', from: 'q3', to: 'q4', symbols: ['scan_qr'] },
+            { id: 't5', from: 'q3', to: 'q5', symbols: ['bayar_2000', 'tap_kartu'] },
+            { id: 't6', from: 'q4', to: 'q6', symbols: ['bayar_2000', 'tap_kartu'] },
+            { id: 't7', from: 'q5', to: 'q6', symbols: ['scan_qr'] },
+            { id: 't8', from: 'q6', to: 'q7', symbols: [EPS] }
+          ]
+        },
+        cepat: {
+          name: 'NFA Parkir Cepat (Scan QR → Bayar)',
+          sampleTape: 'ambil_karcis ke_keluar scan_qr tap_kartu',
+          nodes: [
+            { id: 'q0', label: 'DiLuar',        x: 100, y: 230, isInitial: true,  isAccept: false },
+            { id: 'q1', label: 'CetakQR',       x: 245, y: 230, isInitial: false, isAccept: false },
+            { id: 'q2', label: 'Terparkir',     x: 390, y: 230, isInitial: false, isAccept: false },
+            { id: 'q3', label: 'AntreKeluar',   x: 535, y: 230, isInitial: false, isAccept: false },
+            { id: 'q4', label: 'QRValid',       x: 680, y: 145, isInitial: false, isAccept: false },
+            { id: 'q6', label: 'Terverifikasi', x: 680, y: 315, isInitial: false, isAccept: false },
+            { id: 'q7', label: 'KeluarSelesai', x: 835, y: 230, isInitial: false, isAccept: true }
+          ],
+          transitions: [
+            { id: 'c1', from: 'q0', to: 'q1', symbols: ['ambil_karcis'] },
+            { id: 'c2', from: 'q1', to: 'q2', symbols: [EPS] },
+            { id: 'c3', from: 'q2', to: 'q3', symbols: ['ke_keluar'] },
+            { id: 'c4', from: 'q3', to: 'q4', symbols: ['scan_qr'] },
+            { id: 'c5', from: 'q4', to: 'q6', symbols: ['bayar_2000', 'tap_kartu'] },
+            { id: 'c6', from: 'q6', to: 'q7', symbols: [EPS] }
+          ]
+        },
+        tanpa_eps: {
+          name: 'NFA Uji Tanpa ε (Manual Gerbang)',
+          sampleTape: 'ambil_karcis buka_masuk ke_keluar scan_qr bayar_2000 buka_keluar',
+          nodes: [
+            { id: 'q0', label: 'DiLuar',        x: 95,  y: 230, isInitial: true,  isAccept: false },
+            { id: 'q1', label: 'CetakQR',       x: 230, y: 145, isInitial: false, isAccept: false },
+            { id: 'q2', label: 'Terparkir',     x: 375, y: 145, isInitial: false, isAccept: false },
+            { id: 'q3', label: 'AntreKeluar',   x: 375, y: 315, isInitial: false, isAccept: false },
+            { id: 'q4', label: 'QRValid',       x: 535, y: 215, isInitial: false, isAccept: false },
+            { id: 'q5', label: 'Lunas',         x: 535, y: 365, isInitial: false, isAccept: false },
+            { id: 'q6', label: 'Terverifikasi', x: 695, y: 280, isInitial: false, isAccept: false },
+            { id: 'q7', label: 'KeluarSelesai', x: 850, y: 280, isInitial: false, isAccept: true }
+          ],
+          transitions: [
+            { id: 'm1', from: 'q0', to: 'q1', symbols: ['ambil_karcis'] },
+            { id: 'm2', from: 'q1', to: 'q2', symbols: ['buka_masuk'] },
+            { id: 'm3', from: 'q2', to: 'q3', symbols: ['ke_keluar'] },
+            { id: 'm4', from: 'q3', to: 'q4', symbols: ['scan_qr'] },
+            { id: 'm5', from: 'q3', to: 'q5', symbols: ['bayar_2000', 'tap_kartu'] },
+            { id: 'm6', from: 'q4', to: 'q6', symbols: ['bayar_2000', 'tap_kartu'] },
+            { id: 'm7', from: 'q5', to: 'q6', symbols: ['scan_qr'] },
+            { id: 'm8', from: 'q6', to: 'q7', symbols: ['buka_keluar'] }
+          ]
+        }
+      };
+
+      // =====================================================================
+      // 2. STATE UTAMA & TOKEN GENERASI ANIMASI NON-BLOCKING
+      // =====================================================================
+      let animGeneration = 0;
+
+      const state = {
+        nodes: [],
+        transitions: [],
+        tool: 'select',
+        selected: null,
+        pendingEdgeFrom: null,
+        viewport: { panX: 0, panY: 0, scale: 1 },
+
+        panning: false,
+        panStart: { x: 0, y: 0 },
+        draggingNodeId: null,
+        dragOffset: { x: 0, y: 0 },
+        movedDuringDrag: false,
+
+        sim: {
+          tokens: [],
+          index: 0,
+          activeNodeIds: new Set(),
+          status: 'READY', // 'READY' | 'RUNNING' | 'ACCEPTED' | 'REJECTED'
+          history: [],
+          isPlaying: false,
+          speed: 1
+        },
+
+        subset: {
+          table: null,
+          backupNfa: null
+        },
+
+        // State visualisasi adegan parkir (kanan)
+        scene: {
+          motoX: 0.09,         // rasio posisi X (0.09 = luar, 0.25 = gerbang masuk, 0.50 = slot parkir, 0.72 = gerbang keluar, 0.92 = keluar gedung)
+          targetMotoX: 0.09,
+          wheelAngle: 0,
+          tilt: 0,
+          inGateAngle: 0,      // 0 = tertutup horizontal, -Math.PI/2 = terbuka vertikal
+          targetInGate: 0,
+          outGateAngle: 0,
+          targetOutGate: 0,
+          ticketDispenseTimer: 0,
+          laserScanTimer: 0,
+          payFlashTimer: 0,
+          payMethod: '',       // 'cash' | 'tap' | ''
+          rejectShakeTimer: 0,
+          hasTicket: false,
+          qrScanned: false,
+          isPaid: false
+        }
+      };
+
+      // =====================================================================
+      // 3. REFERENSI DOM AMAN
+      // =====================================================================
+      const $ = id => document.getElementById(id);
+      const el = {
+        presetSelect: $('preset-select'),
+        svg: $('graph-svg'),
+        viewport: $('viewport'),
+        layerEdges: $('layer-edges'),
+        layerWater: $('layer-water'),
+        layerNodes: $('layer-nodes'),
+        layerRipples: $('layer-ripples'),
+        zoomLabel: $('zoom-label'),
+        selectionBar: $('selection-bar'),
+        selTypeTag: $('sel-type-tag'),
+        selNodeControls: $('sel-node-controls'),
+        selNodeLabel: $('sel-node-label'),
+        selNodeInitial: $('sel-node-initial'),
+        selNodeAccept: $('sel-node-accept'),
+        selEdgeControls: $('sel-edge-controls'),
+        selEdgeRoute: $('sel-edge-route'),
+        selEdgeSymbols: $('sel-edge-symbols'),
+        tapeInput: $('tape-input'),
+        tapeStrip: $('tape-strip'),
+        btnSimPlay: $('btn-sim-play'),
+        btnSimBack: $('btn-sim-back'),
+        simSpeed: $('sim-speed'),
+        simStatusBadge: $('sim-status-badge'),
+        parkingCanvas: $('parking-canvas'),
+        canvasWrapper: $('canvas-wrapper'),
+        sceneStateChip: $('scene-state-chip'),
+        sceneNarration: $('scene-narration'),
+        sceneGateInfo: $('scene-gate-info'),
+        cardQr: $('card-qr'),
+        tagQr: $('tag-qr'),
+        descQr: $('desc-qr'),
+        cardCash: $('card-cash'),
+        tagCash: $('tag-cash'),
+        descCash: $('desc-cash'),
+        cardTap: $('card-tap'),
+        tagTap: $('tag-tap'),
+        descTap: $('desc-tap'),
+        actionPadGrid: $('action-pad-grid'),
+        modalSubset: $('modal-subset'),
+        chkIncludeTrap: $('chk-include-trap'),
+        btnComputeSubset: $('btn-compute-subset'),
+        btnApplySubset: $('btn-apply-subset'),
+        btnRestoreNfa: $('btn-restore-nfa'),
+        subsetTableWrap: $('subset-table-wrap'),
+        modalTable: $('modal-table'),
+        formalTupleBox: $('formal-tuple-box'),
+        transitionMatrixWrap: $('transition-matrix-wrap'),
+        modalJson: $('modal-json'),
+        jsonTextarea: $('json-textarea'),
+        modalSymbol: $('modal-symbol'),
+        symbolModalTitle: $('symbol-modal-title'),
+        symbolModalInput: $('symbol-modal-input'),
+        toastBanner: $('toast-banner')
+      };
+
+      // =====================================================================
+      // 4. UTILITAS & KONTROL NON-BLOCKING
+      // =====================================================================
+      function bumpAnimGen() {
+        animGeneration++;
+        if (el.layerWater) el.layerWater.innerHTML = '';
+        if (el.layerRipples) el.layerRipples.innerHTML = '';
+        return animGeneration;
+      }
+
+      function stopPlayback() {
+        state.sim.isPlaying = false;
+        el.btnSimPlay.textContent = '▶ Play';
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toastBanner.textContent = msg;
+        el.toastBanner.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toastBanner.classList.remove('show'), 2300);
+      }
+
+      function normalizeSymbol(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        const low = s.toLowerCase();
+        if (low === 'eps' || low === 'epsilon' || s === EPS) return EPS;
+        return s;
+      }
+
+      function parseSymbolList(str) {
+        const parts = String(str || '').split(/[\s,]+/).map(normalizeSymbol).filter(Boolean);
+        return Array.from(new Set(parts));
+      }
+
+      function getAlphabet() {
+        const set = new Set();
+        state.transitions.forEach(t => {
+          t.symbols.forEach(sym => {
+            if (sym !== EPS) set.add(sym);
+          });
+        });
+        return Array.from(set);
+      }
+
+      function getInitialNode() {
+        return state.nodes.find(n => n.isInitial) || state.nodes[0] || null;
+      }
+
+      // =====================================================================
+      // 5. MESIN NFA + ε-CLOSURE & SIMULASI STEP-BY-STEP
+      // =====================================================================
+      function computeEpsilonClosure(nodeIds) {
+        const closure = new Set(nodeIds);
+        const stack = Array.from(nodeIds);
+        const epsEdges = [];
+        const visitedEdges = new Set();
+
+        while (stack.length > 0) {
+          const curr = stack.pop();
+          state.transitions.forEach(tr => {
+            if (tr.from === curr && tr.symbols.includes(EPS)) {
+              if (!visitedEdges.has(tr.id)) {
+                visitedEdges.add(tr.id);
+                epsEdges.push(tr);
+              }
+              if (!closure.has(tr.to)) {
+                closure.add(tr.to);
+                stack.push(tr.to);
+              }
+            }
+          });
+        }
+        return { closure, epsEdges };
+      }
+
+      function resetSimulation() {
+        bumpAnimGen();
+        stopPlayback();
+
+        state.sim.index = 0;
+        state.sim.history = [];
+        state.sim.activeNodeIds.clear();
+
+        const initNode = getInitialNode();
+        if (!initNode) {
+          state.sim.status = 'REJECTED';
+          updateSimUI();
+          renderGraph();
+          syncParkingSceneWithState(new Set(), '', false);
+          return;
+        }
+
+        const { closure } = computeEpsilonClosure([initNode.id]);
+        state.sim.activeNodeIds = closure;
+
+        if (state.sim.tokens.length === 0) {
+          const acc = Array.from(closure).some(id => state.nodes.find(n => n.id === id)?.isAccept);
+          state.sim.status = acc ? 'ACCEPTED' : 'READY';
+        } else {
+          state.sim.status = 'READY';
+        }
+
+        updateSimUI();
+        renderGraph();
+        syncParkingSceneWithState(closure, '', false);
+      }
+
+      function stepForward() {
+        const gen = bumpAnimGen();
+
+        if (state.sim.status === 'ACCEPTED' || state.sim.status === 'REJECTED') {
+          stopPlayback();
+          return;
+        }
+
+        if (state.sim.index >= state.sim.tokens.length) {
+          finalizeEndOfTape(state.sim.activeNodeIds, gen);
+          return;
+        }
+
+        const symbol = state.sim.tokens[state.sim.index];
+        const prevIds = new Set(state.sim.activeNodeIds);
+
+        // Simpan snapshot ke stack history untuk tombol Mundur (Back)
+        state.sim.history.push({
+          index: state.sim.index,
+          activeNodeIds: new Set(prevIds),
+          status: state.sim.status,
+          sceneSnap: {
+            motoX: state.scene.motoX,
+            targetMotoX: state.scene.targetMotoX,
+            targetInGate: state.scene.targetInGate,
+            targetOutGate: state.scene.targetOutGate,
+            payMethod: state.scene.payMethod,
+            hasTicket: state.scene.hasTicket,
+            qrScanned: state.scene.qrScanned,
+            isPaid: state.scene.isPaid
+          }
+        });
+
+        // Cari semua transisi NFA yang cocok dengan symbol pada himpunan state aktif
+        const matchedEdges = [];
+        const directTargetIds = new Set();
+        state.transitions.forEach(tr => {
+          if (prevIds.has(tr.from) && tr.symbols.includes(symbol)) {
+            matchedEdges.push(tr);
+            directTargetIds.add(tr.to);
+          }
+        });
+
+        state.sim.index++;
+
+        // Jika tidak ada transisi yang cocok -> REJECTED (node bergetar & palang tetap tertutup)
+        if (directTargetIds.size === 0) {
+          state.sim.status = 'REJECTED';
+          state.scene.rejectShakeTimer = 0.85;
+          stopPlayback();
+          updateSimUI();
+          renderGraph();
+          triggerRejectRipple(prevIds, gen);
+          syncParkingSceneWithState(prevIds, symbol, false);
+          return;
+        }
+
+        // Fase 1: Transisi langsung dari simbol aksi (aliran air biru)
+        const { closure: finalClosedIds, epsEdges } = computeEpsilonClosure(directTargetIds);
+        state.sim.activeNodeIds = new Set(directTargetIds);
+        state.sim.status = 'RUNNING';
+        updateSimUI();
+        renderGraph();
+        syncParkingSceneWithState(directTargetIds, symbol, true);
+
+        animateWaterBatch(matchedEdges, symbol, '#38bdf8', '#0ea5e9', gen, () => {
+          if (gen !== animGeneration) return;
+
+          // Fase 2: Gelombang ε-closure otomatis (aliran air ungu) jika ada transisi-ε
+          if (epsEdges.length > 0) {
+            // Efek animasi palang terbuka sesaat sebelum motor masuk/keluar via ε
+            if (directTargetIds.has('q1')) {
+              state.scene.targetInGate = -Math.PI / 2;
+            }
+            if (directTargetIds.has('q6')) {
+              state.scene.targetOutGate = -Math.PI / 2;
+            }
+
+            animateWaterBatch(epsEdges, EPS, '#c4b5fd', '#8b5cf6', gen, () => {
+              if (gen !== animGeneration) return;
+              state.sim.activeNodeIds = finalClosedIds;
+              completeStepAfterClosure(finalClosedIds, symbol, gen);
+            });
+          } else {
+            state.sim.activeNodeIds = finalClosedIds;
+            completeStepAfterClosure(finalClosedIds, symbol, gen);
+          }
+        });
+      }
+
+      function completeStepAfterClosure(closedIds, lastSymbol, gen) {
+        if (gen !== animGeneration) return;
+        if (state.sim.index >= state.sim.tokens.length) {
+          finalizeEndOfTape(closedIds, gen);
+        } else {
+          state.sim.status = 'RUNNING';
+          updateSimUI();
+          renderGraph();
+          syncParkingSceneWithState(closedIds, lastSymbol, false);
+          scheduleNextAutoPlay(gen);
+        }
+      }
+
+      function finalizeEndOfTape(closedIds = state.sim.activeNodeIds, gen = animGeneration) {
+        const isAccepted = Array.from(closedIds).some(id => state.nodes.find(n => n.id === id)?.isAccept);
+        state.sim.status = isAccepted ? 'ACCEPTED' : 'REJECTED';
+        if (!isAccepted) {
+          state.scene.rejectShakeTimer = 0.85;
+          triggerRejectRipple(closedIds, gen);
+        }
+        stopPlayback();
+        updateSimUI();
+        renderGraph();
+        syncParkingSceneWithState(closedIds, '', false);
+      }
+
+      function stepBackward() {
+        bumpAnimGen();
+        stopPlayback();
+        if (state.sim.history.length === 0) return;
+
+        const snap = state.sim.history.pop();
+        state.sim.index = snap.index;
+        state.sim.activeNodeIds = snap.activeNodeIds;
+        state.sim.status = snap.status;
+        if (snap.sceneSnap) {
+          Object.assign(state.scene, snap.sceneSnap);
+        }
+
+        updateSimUI();
+        renderGraph();
+        syncParkingSceneWithState(state.sim.activeNodeIds, '', false);
+      }
+
+      function togglePlay() {
+        if (state.sim.isPlaying) {
+          stopPlayback();
+          return;
+        }
+        if (state.sim.status === 'ACCEPTED' || state.sim.status === 'REJECTED') {
+          resetSimulation();
+        }
+        if (state.sim.tokens.length === 0) {
+          finalizeEndOfTape();
+          return;
+        }
+        state.sim.isPlaying = true;
+        el.btnSimPlay.textContent = '⏸ Jeda';
+        stepForward();
+      }
+
+      function scheduleNextAutoPlay(gen) {
+        if (!state.sim.isPlaying || gen !== animGeneration) return;
+        const delay = Math.max(200, Math.round(450 / state.sim.speed));
+        setTimeout(() => {
+          if (gen === animGeneration && state.sim.isPlaying) {
+            stepForward();
+          }
+        }, delay);
+      }
+
+      // =====================================================================
+      // 6. ANIMASI AIR / LOADING-BAR SVG & GELOMBANG ε
+      // =====================================================================
+      function animateWaterBatch(edges, labelSymbol, lightColor, darkColor, gen, onAllDone) {
+        if (!edges || edges.length === 0) {
+          if (gen === animGeneration && onAllDone) onAllDone();
+          return;
+        }
+
+        const duration = Math.max(240, Math.round(560 / state.sim.speed));
+        let finishedCount = 0;
+        let completedFlag = false;
+
+        const finishOnce = () => {
+          if (completedFlag || gen !== animGeneration) return;
+          completedFlag = true;
+          el.layerWater.innerHTML = '';
+          if (onAllDone) onAllDone();
+        };
+
+        // Timer pengaman non-blocking agar antrean simulasi selalu berlanjut
+        setTimeout(finishOnce, duration + 150);
+
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+
+        edges.forEach(edge => {
+          const basePath = document.getElementById(`edge-path-${edge.id}`);
+          const fromN = nodeMap.get(edge.from);
+          const toN = nodeMap.get(edge.to);
+
+          if (!basePath || !document.body.contains(basePath)) {
+            finishedCount++;
+            if (finishedCount >= edges.length) finishOnce();
+            return;
+          }
+
+          let totalLen = 0;
+          let hasGeometry = false;
+          try {
+            totalLen = basePath.getTotalLength();
+            hasGeometry = Number.isFinite(totalLen) && totalLen > 0;
+          } catch (err) {
+            hasGeometry = false;
+          }
+
+          const dAttr = basePath.getAttribute('d') || '';
+
+          const outerStream = document.createElementNS(SVG_NS, 'path');
+          outerStream.setAttribute('d', dAttr);
+          outerStream.setAttribute('fill', 'none');
+          outerStream.setAttribute('stroke', lightColor);
+          outerStream.setAttribute('stroke-width', '9.5');
+          outerStream.setAttribute('stroke-linecap', 'round');
+          outerStream.setAttribute('opacity', '0.45');
+
+          const innerStream = document.createElementNS(SVG_NS, 'path');
+          innerStream.setAttribute('d', dAttr);
+          innerStream.setAttribute('fill', 'none');
+          innerStream.setAttribute('stroke', darkColor);
+          innerStream.setAttribute('stroke-width', '4.4');
+          innerStream.setAttribute('stroke-linecap', 'round');
+
+          if (hasGeometry) {
+            outerStream.style.strokeDasharray = `${totalLen}`;
+            outerStream.style.strokeDashoffset = `${totalLen}`;
+            innerStream.style.strokeDasharray = `${totalLen}`;
+            innerStream.style.strokeDashoffset = `${totalLen}`;
+          }
+
+          const droplet = document.createElementNS(SVG_NS, 'circle');
+          droplet.setAttribute('r', '6');
+          droplet.setAttribute('fill', darkColor);
+          droplet.setAttribute('stroke', '#ffffff');
+          droplet.setAttribute('stroke-width', '2');
+
+          const badgeGroup = document.createElementNS(SVG_NS, 'g');
+          const badgeRect = document.createElementNS(SVG_NS, 'rect');
+          const badgeW = Math.max(24, labelSymbol.length * 6.8 + 12);
+          badgeRect.setAttribute('x', `${-badgeW / 2}`);
+          badgeRect.setAttribute('y', '-22');
+          badgeRect.setAttribute('width', `${badgeW}`);
+          badgeRect.setAttribute('height', '16');
+          badgeRect.setAttribute('rx', '6');
+          badgeRect.setAttribute('fill', darkColor);
+
+          const badgeText = document.createElementNS(SVG_NS, 'text');
+          badgeText.setAttribute('x', '0');
+          badgeText.setAttribute('y', '-11');
+          badgeText.setAttribute('text-anchor', 'middle');
+          badgeText.setAttribute('fill', '#ffffff');
+          badgeText.setAttribute('font-family', 'var(--font-mono)');
+          badgeText.setAttribute('font-size', '9.5');
+          badgeText.setAttribute('font-weight', '700');
+          badgeText.textContent = labelSymbol;
+
+          badgeGroup.appendChild(badgeRect);
+          badgeGroup.appendChild(badgeText);
+
+          el.layerWater.appendChild(outerStream);
+          el.layerWater.appendChild(innerStream);
+          el.layerWater.appendChild(droplet);
+          el.layerWater.appendChild(badgeGroup);
+
+          const startTime = performance.now();
+
+          function tick(now) {
+            if (completedFlag || gen !== animGeneration) return;
+            const rawT = Math.min(1, (now - startTime) / duration);
+            const eased = rawT < 0.5
+              ? 4 * rawT * rawT * rawT
+              : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+            let ptX = fromN ? fromN.x : 0;
+            let ptY = fromN ? fromN.y : 0;
+
+            if (hasGeometry) {
+              const offset = totalLen * (1 - eased);
+              outerStream.style.strokeDashoffset = `${offset}`;
+              innerStream.style.strokeDashoffset = `${offset}`;
+              try {
+                const pt = basePath.getPointAtLength(eased * totalLen);
+                ptX = pt.x;
+                ptY = pt.y;
+              } catch (err) {
+                if (fromN && toN) {
+                  ptX = fromN.x + (toN.x - fromN.x) * eased;
+                  ptY = fromN.y + (toN.y - fromN.y) * eased;
+                }
+              }
+            } else if (fromN && toN) {
+              ptX = fromN.x + (toN.x - fromN.x) * eased;
+              ptY = fromN.y + (toN.y - fromN.y) * eased;
+            }
+
+            droplet.setAttribute('cx', `${ptX}`);
+            droplet.setAttribute('cy', `${ptY}`);
+            badgeGroup.setAttribute('transform', `translate(${ptX}, ${ptY})`);
+
+            if (rawT < 1) {
+              requestAnimationFrame(tick);
+            } else {
+              spawnArrivalRipple(edge.to, darkColor, gen);
+              finishedCount++;
+              if (finishedCount >= edges.length) {
+                finishOnce();
+              }
+            }
+          }
+
+          requestAnimationFrame(tick);
+        });
+      }
+
+      function spawnArrivalRipple(nodeId, strokeColor, gen) {
+        const node = state.nodes.find(n => n.id === nodeId);
+        if (!node) return;
+
+        const ring = document.createElementNS(SVG_NS, 'circle');
+        ring.setAttribute('cx', `${node.x}`);
+        ring.setAttribute('cy', `${node.y}`);
+        ring.setAttribute('r', `${NODE_R}`);
+        ring.setAttribute('fill', 'none');
+        ring.setAttribute('stroke', strokeColor);
+        ring.setAttribute('stroke-width', '3');
+        el.layerRipples.appendChild(ring);
+
+        const start = performance.now();
+        const dur = 380;
+        function animRing(now) {
+          if (gen !== animGeneration) {
+            ring.remove();
+            return;
+          }
+          const t = Math.min(1, (now - start) / dur);
+          ring.setAttribute('r', `${NODE_R + t * 24}`);
+          ring.setAttribute('opacity', `${(1 - t) * 0.85}`);
+          if (t < 1) {
+            requestAnimationFrame(animRing);
+          } else {
+            ring.remove();
+          }
+        }
+        requestAnimationFrame(animRing);
+      }
+
+      function triggerRejectRipple(nodeIds, gen) {
+        nodeIds.forEach(id => spawnArrivalRipple(id, '#ef4444', gen));
+      }
+
+      // =====================================================================
+      // 7. RENDERER GRAF SVG (GEOMETRI KURVA, LOOP & ANIMASI NODE)
+      // =====================================================================
+      function updateViewportTransform() {
+        const { panX, panY, scale } = state.viewport;
+        el.viewport.setAttribute('transform', `translate(${panX}, ${panY}) scale(${scale})`);
+        el.zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function clientToWorld(clientX, clientY) {
+        const rect = el.svg.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - state.viewport.panX) / state.viewport.scale,
+          y: (clientY - rect.top - state.viewport.panY) / state.viewport.scale
+        };
+      }
+
+      function computeEdgeGeometry(fromNode, toNode, hasReverse) {
+        if (fromNode.id === toNode.id) {
+          const x = fromNode.x;
+          const y = fromNode.y;
+          const sx = x - 14;
+          const sy = y - NODE_R + 4;
+          const ex = x + 14;
+          const ey = y - NODE_R + 4;
+          const c1x = x - 44;
+          const c1y = y - NODE_R - 58;
+          const c2x = x + 44;
+          const c2y = y - NODE_R - 58;
+          return {
+            d: `M ${sx} ${sy} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${ex} ${ey}`,
+            labelX: x,
+            labelY: y - NODE_R - 48
+          };
+        }
+
+        const dx = toNode.x - fromNode.x;
+        const dy = toNode.y - fromNode.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const ux = dx / dist;
+        const uy = dy / dist;
+        const nx = -uy;
+        const ny = ux;
+
+        if (!hasReverse) {
+          const sx = fromNode.x + ux * NODE_R;
+          const sy = fromNode.y + uy * NODE_R;
+          const ex = toNode.x - ux * (NODE_R + 3);
+          const ey = toNode.y - uy * (NODE_R + 3);
+          return {
+            d: `M ${sx} ${sy} L ${ex} ${ey}`,
+            labelX: (sx + ex) / 2 + nx * 13,
+            labelY: (sy + ey) / 2 + ny * 13
+          };
+        }
+
+        const curveOffset = 34;
+        const midX = (fromNode.x + toNode.x) / 2 + nx * curveOffset;
+        const midY = (fromNode.y + toNode.y) / 2 + ny * curveOffset;
+
+        const a1 = Math.atan2(midY - fromNode.y, midX - fromNode.x);
+        const a2 = Math.atan2(midY - toNode.y, midX - toNode.x);
+        const sx = fromNode.x + Math.cos(a1) * NODE_R;
+        const sy = fromNode.y + Math.sin(a1) * NODE_R;
+        const ex = toNode.x + Math.cos(a2) * (NODE_R + 3);
+        const ey = toNode.y + Math.sin(a2) * (NODE_R + 3);
+
+        const lx = 0.25 * sx + 0.5 * midX + 0.25 * ex + nx * 11;
+        const ly = 0.25 * sy + 0.5 * midY + 0.25 * ey + ny * 11;
+
+        return {
+          d: `M ${sx} ${sy} Q ${midX} ${midY} ${ex} ${ey}`,
+          labelX: lx,
+          labelY: ly
+        };
+      }
+
+      function renderGraph() {
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        const pairSet = new Set(state.transitions.map(t => `${t.from}->${t.to}`));
+
+        // Render Transisi
+        el.layerEdges.innerHTML = '';
+        state.transitions.forEach(edge => {
+          const fromNode = nodeMap.get(edge.from);
+          const toNode = nodeMap.get(edge.to);
+          if (!fromNode || !toNode) return;
+
+          const hasReverse = fromNode.id !== toNode.id && pairSet.has(`${edge.to}->${edge.from}`);
+          const geom = computeEdgeGeometry(fromNode, toNode, hasReverse);
+          const isSelected = state.selected?.type === 'edge' && state.selected.id === edge.id;
+          const isEpsOnly = edge.symbols.length === 1 && edge.symbols[0] === EPS;
+
+          const g = document.createElementNS(SVG_NS, 'g');
+          g.style.cursor = 'pointer';
+
+          const hit = document.createElementNS(SVG_NS, 'path');
+          hit.setAttribute('d', geom.d);
+          hit.setAttribute('fill', 'none');
+          hit.setAttribute('stroke', 'transparent');
+          hit.setAttribute('stroke-width', '16');
+
+          const path = document.createElementNS(SVG_NS, 'path');
+          path.setAttribute('id', `edge-path-${edge.id}`);
+          path.setAttribute('d', geom.d);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', isSelected ? '#4f46e5' : isEpsOnly ? '#8b5cf6' : '#64748b');
+          path.setAttribute('stroke-width', isSelected ? '2.8' : '2');
+          path.setAttribute('marker-end', isSelected ? 'url(#arrow-selected)' : isEpsOnly ? 'url(#arrow-epsilon)' : 'url(#arrow-default)');
+          if (isEpsOnly) path.classList.add('epsilon-edge-dash');
+
+          const labelStr = edge.symbols.join(', ');
+          const pillW = Math.max(24, labelStr.length * 6.8 + 12);
+          const rect = document.createElementNS(SVG_NS, 'rect');
+          rect.setAttribute('x', `${geom.labelX - pillW / 2}`);
+          rect.setAttribute('y', `${geom.labelY - 10}`);
+          rect.setAttribute('width', `${pillW}`);
+          rect.setAttribute('height', '20');
+          rect.setAttribute('rx', '6');
+          rect.setAttribute('fill', isSelected ? '#eef2ff' : isEpsOnly ? '#f5f3ff' : '#ffffff');
+          rect.setAttribute('stroke', isSelected ? '#4f46e5' : isEpsOnly ? '#c4b5fd' : '#cbd5e1');
+          rect.setAttribute('stroke-width', '1.2');
+
+          const text = document.createElementNS(SVG_NS, 'text');
+          text.setAttribute('x', `${geom.labelX}`);
+          text.setAttribute('y', `${geom.labelY + 4}`);
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('font-family', 'var(--font-mono)');
+          text.setAttribute('font-size', '10.5');
+          text.setAttribute('font-weight', '700');
+          text.setAttribute('fill', isSelected ? '#4f46e5' : isEpsOnly ? '#6d28d9' : '#1e293b');
+          text.textContent = labelStr;
+
+          g.appendChild(hit);
+          g.appendChild(path);
+          g.appendChild(rect);
+          g.appendChild(text);
+
+          g.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            if (state.tool === 'delete') {
+              deleteTransition(edge.id);
+              return;
+            }
+            selectItem('edge', edge.id);
+          });
+
+          el.layerEdges.appendChild(g);
+        });
+
+        // Render Node State
+        el.layerNodes.innerHTML = '';
+        state.nodes.forEach(node => {
+          const isSelected = state.selected?.type === 'node' && state.selected.id === node.id;
+          const isPendingSrc = state.pendingEdgeFrom === node.id;
+          const isActive = state.sim.activeNodeIds.has(node.id);
+          const isAcceptedActive = isActive && state.sim.status === 'ACCEPTED' && node.isAccept;
+          const isRejectedActive = isActive && state.sim.status === 'REJECTED';
+
+          const outerG = document.createElementNS(SVG_NS, 'g');
+          outerG.setAttribute('transform', `translate(${node.x}, ${node.y})`);
+          outerG.classList.add('node-group');
+          if (isAcceptedActive) outerG.classList.add('node-accept-beat');
+          if (isRejectedActive) outerG.classList.add('node-reject-shake');
+
+          if (node.isInitial) {
+            const initArrow = document.createElementNS(SVG_NS, 'path');
+            initArrow.setAttribute('d', `M ${-NODE_R - 26} 0 L ${-NODE_R - 4} 0`);
+            initArrow.setAttribute('stroke', '#0f172a');
+            initArrow.setAttribute('stroke-width', '2.2');
+            initArrow.setAttribute('marker-end', 'url(#arrow-default)');
+            outerG.appendChild(initArrow);
+          }
+
+          if (isAcceptedActive) {
+            const pulse = document.createElementNS(SVG_NS, 'circle');
+            pulse.setAttribute('r', `${NODE_R}`);
+            pulse.setAttribute('fill', 'none');
+            pulse.setAttribute('stroke', '#10b981');
+            pulse.setAttribute('stroke-width', '3');
+            pulse.classList.add('accept-pulse-ring');
+            outerG.appendChild(pulse);
+          } else if (isRejectedActive) {
+            const flash = document.createElementNS(SVG_NS, 'circle');
+            flash.setAttribute('r', `${NODE_R}`);
+            flash.setAttribute('fill', 'none');
+            flash.setAttribute('stroke', '#ef4444');
+            flash.setAttribute('stroke-width', '3');
+            flash.classList.add('reject-flash-ring');
+            outerG.appendChild(flash);
+          }
+
+          const animG = document.createElementNS(SVG_NS, 'g');
+          animG.classList.add('node-anim');
+
+          let fill = '#ffffff';
+          let stroke = '#334155';
+          let strokeW = '2.2';
+
+          if (isAcceptedActive) {
+            fill = '#ecfdf5';
+            stroke = '#10b981';
+            strokeW = '3';
+          } else if (isRejectedActive) {
+            fill = '#fef2f2';
+            stroke = '#ef4444';
+            strokeW = '3';
+          } else if (isActive) {
+            fill = '#e0f2fe';
+            stroke = '#0ea5e9';
+            strokeW = '3';
+          } else if (isSelected || isPendingSrc) {
+            fill = '#eef2ff';
+            stroke = '#4f46e5';
+            strokeW = '3';
+          }
+
+          const circle = document.createElementNS(SVG_NS, 'circle');
+          circle.setAttribute('r', `${NODE_R}`);
+          circle.setAttribute('fill', fill);
+          circle.setAttribute('stroke', stroke);
+          circle.setAttribute('stroke-width', strokeW);
+          animG.appendChild(circle);
+
+          if (node.isAccept) {
+            const inner = document.createElementNS(SVG_NS, 'circle');
+            inner.setAttribute('r', `${NODE_R - 5.5}`);
+            inner.setAttribute('fill', 'none');
+            inner.setAttribute('stroke', stroke);
+            inner.setAttribute('stroke-width', '1.6');
+            animG.appendChild(inner);
+          }
+
+          // ID kecil di atas + Label nama state di bawah
+          const idText = document.createElementNS(SVG_NS, 'text');
+          idText.setAttribute('y', '-4');
+          idText.setAttribute('text-anchor', 'middle');
+          idText.setAttribute('font-family', 'var(--font-mono)');
+          idText.setAttribute('font-size', '10.5');
+          idText.setAttribute('font-weight', '800');
+          idText.setAttribute('fill', '#0f172a');
+          idText.textContent = node.id;
+          animG.appendChild(idText);
+
+          const subText = document.createElementNS(SVG_NS, 'text');
+          subText.setAttribute('y', '9');
+          subText.setAttribute('text-anchor', 'middle');
+          subText.setAttribute('font-family', 'var(--font-sans)');
+          subText.setAttribute('font-size', node.label.length > 9 ? '8' : '9');
+          subText.setAttribute('font-weight', '700');
+          subText.setAttribute('fill', '#475569');
+          subText.textContent = node.label;
+          animG.appendChild(subText);
+
+          outerG.appendChild(animG);
+
+          outerG.addEventListener('pointerdown', e => {
+            e.stopPropagation();
+            handleNodePointerDown(e, node);
+          });
+
+          el.layerNodes.appendChild(outerG);
+        });
+      }
+
+      // =====================================================================
+      // 8. VISUALISASI ADEGAN GEDUNG PARKIR QR CODE (KANVAS KANAN)
+      // =====================================================================
+      function syncParkingSceneWithState(activeIds, lastSymbol, isMidTransition) {
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        const labels = Array.from(activeIds).map(id => nodeMap.get(id)?.label || id);
+        const idsArr = Array.from(activeIds);
+
+        // Deteksi kondisi berdasarkan state aktif / label
+        const hasId = key => idsArr.includes(key) || labels.some(l => l.toLowerCase().includes(key.toLowerCase()));
+
+        if (lastSymbol === 'bayar_2000') {
+          state.scene.payMethod = 'cash';
+          state.scene.payFlashTimer = 1.0;
+        } else if (lastSymbol === 'tap_kartu') {
+          state.scene.payMethod = 'tap';
+          state.scene.payFlashTimer = 1.0;
+        }
+
+        if (lastSymbol === 'ambil_karcis') {
+          state.scene.ticketDispenseTimer = 1.0;
+        }
+        if (lastSymbol === 'scan_qr') {
+          state.scene.laserScanTimer = 1.0;
+        }
+
+        // Pemetaan posisi motor, status palang, dan status karcis/pembayaran
+        let narration = '';
+        if (hasId('q7') || hasId('KeluarSelesai')) {
+          state.scene.targetMotoX = 0.91;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = -Math.PI / 2;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = true;
+          state.scene.isPaid = true;
+          narration = 'Verifikasi QR & pembayaran sukses! Palang keluar terbuka & motor keluar gedung (DITERIMA).';
+        } else if (hasId('q6') || hasId('Terverifikasi')) {
+          state.scene.targetMotoX = 0.72;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = -Math.PI / 2;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = true;
+          state.scene.isPaid = true;
+          narration = 'QR Valid & Lunas Rp 2.000! Transisi-ε membuka palang keluar otomatis...';
+        } else if (hasId('q4') || hasId('QRValid')) {
+          state.scene.targetMotoX = 0.71;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = true;
+          state.scene.isPaid = false;
+          narration = 'Karcis QR ter-scan valid! Silakan bayar Rp 2.000 tunai atau tap kartu.';
+        } else if (hasId('q5') || hasId('Lunas')) {
+          state.scene.targetMotoX = 0.71;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = false;
+          state.scene.isPaid = true;
+          narration = 'Pembayaran Rp 2.000 diterima! Silakan scan karcis QR code untuk membuka palang.';
+        } else if (hasId('q3') || hasId('AntreKeluar')) {
+          state.scene.targetMotoX = 0.71;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = false;
+          state.scene.isPaid = false;
+          narration = 'Motor di gerbang keluar. Bebas lakukan scan_qr dulu atau bayar_2000 / tap_kartu dulu!';
+        } else if (hasId('q2') || hasId('Terparkir')) {
+          state.scene.targetMotoX = 0.49;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = false;
+          state.scene.isPaid = false;
+          narration = 'Motor terparkir aman di Slot A-01 (palang masuk otomatis menutup via ε).';
+        } else if (hasId('q1') || hasId('CetakQR')) {
+          state.scene.targetMotoX = 0.25;
+          state.scene.targetInGate = -Math.PI / 2;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = true;
+          state.scene.qrScanned = false;
+          state.scene.isPaid = false;
+          narration = 'Karcis kertas QR dicetak! Palang masuk terangkat menuju area parkir...';
+        } else {
+          state.scene.targetMotoX = 0.09;
+          state.scene.targetInGate = 0;
+          state.scene.targetOutGate = 0;
+          state.scene.hasTicket = false;
+          state.scene.qrScanned = false;
+          state.scene.isPaid = false;
+          state.scene.payMethod = '';
+          narration = 'Motor di luar gedung. Tekan ambil_karcis di dispenser masuk.';
+        }
+
+        if (state.sim.status === 'REJECTED') {
+          narration = `Aksi ditolak (${lastSymbol || 'belum lengkap'})! Palang tetap terkunci rapat.`;
+        }
+
+        // Perbarui badge state & narasi
+        const stateText = idsArr.map(id => `${id} (${nodeMap.get(id)?.label || id})`).join(', ') || '∅';
+        el.sceneStateChip.textContent = `State: ${stateText}`;
+        el.sceneNarration.textContent = narration;
+
+        const inOpen = state.scene.targetInGate < -0.3 ? 'BUKA' : 'TUTUP';
+        const outOpen = state.scene.targetOutGate < -0.3 ? 'BUKA' : 'TUTUP';
+        el.sceneGateInfo.textContent = `Masuk: ${inOpen} | Keluar: ${outOpen}`;
+
+        updateArtifactCardsUI();
+      }
+
+      function updateArtifactCardsUI() {
+        const s = state.scene;
+
+        // 1. Kartu Karcis QR Code
+        el.cardQr.className = 'artifact-card';
+        if (s.qrScanned) {
+          el.cardQr.classList.add('verified-glow');
+          el.tagQr.textContent = 'Ter-scan Valid ✓';
+          el.descQr.textContent = 'Barcode QR #QR-2026 terverifikasi scanner.';
+        } else if (s.hasTicket) {
+          el.cardQr.classList.add('active-glow');
+          el.tagQr.textContent = 'Dimiliki Pengendara';
+          el.descQr.textContent = 'Karcis disimpan, siap di-scan saat keluar.';
+        } else {
+          el.cardQr.classList.add('dimmed');
+          el.tagQr.textContent = 'Belum Diambil';
+          el.descQr.textContent = 'Dicetak dispenser saat motor masuk gerbang.';
+        }
+
+        // 2. Kartu Uang Rp 2.000
+        el.cardCash.className = 'artifact-card';
+        if (s.isPaid && s.payMethod === 'cash') {
+          el.cardCash.classList.add('verified-glow');
+          el.tagCash.textContent = 'Dibayar Tunai ✓';
+          el.descCash.textContent = 'Uang Rp 2.000 diterima loket keluar.';
+        } else if (!s.isPaid && s.hasTicket) {
+          el.tagCash.textContent = 'Opsi Tunai';
+          el.descCash.textContent = 'Bayar Rp 2.000 tunai saat di gerbang keluar.';
+        } else {
+          el.cardCash.classList.add('dimmed');
+          el.tagCash.textContent = s.isPaid ? 'Tidak Dipakai' : 'Tunai Siap';
+          el.descCash.textContent = 'Opsi bayar tunai di loket gerbang keluar.';
+        }
+
+        // 3. Kartu Tap E-Money
+        el.cardTap.className = 'artifact-card';
+        if (s.isPaid && s.payMethod === 'tap') {
+          el.cardTap.classList.add('verified-glow');
+          el.tagTap.textContent = 'Tap Sukses ✓';
+          el.descTap.textContent = 'Saldo terpotong Rp 2.000 via reader NFC.';
+        } else if (!s.isPaid && s.hasTicket) {
+          el.tagTap.textContent = 'Opsi NFC';
+          el.descTap.textContent = 'Tempel kartu e-money Rp 2.000 di reader.';
+        } else {
+          el.cardTap.classList.add('dimmed');
+          el.tagTap.textContent = s.isPaid ? 'Tidak Dipakai' : 'NFC Siap';
+          el.descTap.textContent = 'Opsi tempel kartu non-tunai Rp 2.000.';
+        }
+      }
+
+      // Resize canvas dengan High-DPI devicePixelRatio
+      function resizeParkingCanvas() {
+        if (!el.canvasWrapper || !el.parkingCanvas) return;
+        const rect = el.canvasWrapper.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const w = Math.max(300, Math.floor(rect.width));
+        const h = Math.max(190, Math.floor(rect.height));
+        if (el.parkingCanvas.width !== w * dpr || el.parkingCanvas.height !== h * dpr) {
+          el.parkingCanvas.width = w * dpr;
+          el.parkingCanvas.height = h * dpr;
+        }
+      }
+
+      let lastFrameTime = performance.now();
+      function renderParkingLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
+
+        resizeParkingCanvas();
+        const s = state.scene;
+
+        // Interpolasi halus posisi motor & sudut palang parkir
+        const dx = s.targetMotoX - s.motoX;
+        s.motoX += dx * Math.min(1, dt * 6.5);
+        s.wheelAngle += dx * 28;
+        s.tilt = Math.max(-0.08, Math.min(0.08, -dx * 0.45));
+
+        s.inGateAngle += (s.targetInGate - s.inGateAngle) * Math.min(1, dt * 9);
+        s.outGateAngle += (s.targetOutGate - s.outGateAngle) * Math.min(1, dt * 9);
+
+        if (s.ticketDispenseTimer > 0) s.ticketDispenseTimer = Math.max(0, s.ticketDispenseTimer - dt);
+        if (s.laserScanTimer > 0) s.laserScanTimer = Math.max(0, s.laserScanTimer - dt);
+        if (s.payFlashTimer > 0) s.payFlashTimer = Math.max(0, s.payFlashTimer - dt);
+        if (s.rejectShakeTimer > 0) s.rejectShakeTimer = Math.max(0, s.rejectShakeTimer - dt);
+
+        drawParkingScene(now);
+        requestAnimationFrame(renderParkingLoop);
+      }
+
+      function drawParkingScene(now) {
+        const canvas = el.parkingCanvas;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const W = canvas.width / dpr;
+        const H = canvas.height / dpr;
+        const s = state.scene;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        const roadY = Math.round(H * 0.76);
+
+        // 1. Langit & Latar Gedung Parkir
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, roadY);
+        skyGrad.addColorStop(0, '#dbeafe');
+        skyGrad.addColorStop(1, '#f8fafc');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, roadY);
+
+        // Struktur Kanopi Area Parkir Motor di Tengah (x: 34% - 62%)
+        const bayX = W * 0.34;
+        const bayW = W * 0.28;
+        const roofY = roadY - 102;
+
+        // Tiang Kanopi
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(bayX + 8, roofY + 12, 6, roadY - roofY - 12);
+        ctx.fillRect(bayX + bayW - 14, roofY + 12, 6, roadY - roofY - 12);
+
+        // Atap Kanopi
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.moveTo(bayX - 6, roofY + 14);
+        ctx.lineTo(bayX + 12, roofY);
+        ctx.lineTo(bayX + bayW - 12, roofY);
+        ctx.lineTo(bayX + bayW + 6, roofY + 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Papan Nama Tempat Parkir
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(bayX + 18, roofY + 18, bayW - 36, 20);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('AREA PARKIR • SLOT A-01', bayX + bayW / 2, roofY + 31);
+
+        // Marka Kotak Parkir di Aspal
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(bayX + 14, roadY - 10, bayW - 28, 10);
+        ctx.setLineDash([]);
+
+        // 2. Jalan Aspal & Trotoar
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(0, roadY, W, H - roadY);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(0, roadY, W, 3);
+
+        // Garis putus-putus jalan
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 12]);
+        ctx.beginPath();
+        ctx.moveTo(0, roadY + (H - roadY) * 0.52);
+        ctx.lineTo(W, roadY + (H - roadY) * 0.52);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Label Zona Bawah Jalan
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('LUAR', W * 0.08, H - 7);
+        ctx.fillText('GERBANG MASUK', W * 0.25, H - 7);
+        ctx.fillText('PARKIR SLOT A-01', W * 0.48, H - 7);
+        ctx.fillText('GERBANG KELUAR', W * 0.72, H - 7);
+        ctx.fillText('KELUAR', W * 0.92, H - 7);
+
+        // 3. Kios Dispenser Karcis QR & Gerbang Masuk (x = 24%)
+        const inGateX = W * 0.24;
+        drawEntranceBooth(ctx, inGateX, roadY, s.inGateAngle, s.ticketDispenseTimer);
+
+        // 4. Pos Pembayaran, Scanner QR & Gerbang Keluar (x = 73%)
+        const outGateX = W * 0.73;
+        drawExitBooth(ctx, outGateX, roadY, s.outGateAngle, s.laserScanTimer, s.payFlashTimer, s.payMethod, s.qrScanned, s.isPaid);
+
+        // 5. Sepeda Motor + Pengendara
+        const shakeOffset = s.rejectShakeTimer > 0 ? Math.sin(now * 0.06) * 5 * s.rejectShakeTimer : 0;
+        const motoPixelX = W * s.motoX + shakeOffset;
+        drawMotorbike(ctx, motoPixelX, roadY, s.wheelAngle, s.tilt, s.hasTicket);
+
+        ctx.restore();
+      }
+
+      function drawEntranceBooth(ctx, x, roadY, gateAngle, ticketTimer) {
+        // Bodi Mesin Dispenser Karcis
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(x - 16, roadY - 58, 24, 58);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(x - 12, roadY - 50, 16, 12);
+
+        // Label QR Dispenser
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 7.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('QR IN', x - 4, roadY - 41);
+
+        // Animasi Kertas Karcis QR keluar dari slot dispenser
+        if (ticketTimer > 0) {
+          const slide = Math.sin((1 - ticketTimer) * Math.PI) * 14;
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1;
+          ctx.fillRect(x - 24 - slide, roadY - 34, 15, 11);
+          ctx.strokeRect(x - 24 - slide, roadY - 34, 15, 11);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x - 21 - slide, roadY - 31, 5, 5);
+        }
+
+        // Tiang Engsel Palang Masuk
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + 10, roadY - 34, 10, 34);
+
+        // Palang Parkir Masuk (Berputar berdasarkan gateAngle)
+        ctx.save();
+        ctx.translate(x + 15, roadY - 28);
+        ctx.rotate(gateAngle);
+        const barLen = 58;
+        for (let i = 0; i < barLen; i += 10) {
+          ctx.fillStyle = (i / 10) % 2 === 0 ? '#ef4444' : '#ffffff';
+          ctx.fillRect(i, -3, 10, 6);
+        }
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(0, -3, barLen, 6);
+        ctx.restore();
+      }
+
+      function drawExitBooth(ctx, x, roadY, gateAngle, laserTimer, payTimer, payMethod, qrScanned, isPaid) {
+        // Pos Petugas / Terminal Keluar
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 14, roadY - 68, 30, 68);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x - 10, roadY - 60, 22, 16);
+
+        // Indikator LED QR & Bayar di Pos Keluar
+        ctx.fillStyle = qrScanned ? '#10b981' : '#64748b';
+        ctx.beginPath();
+        ctx.arc(x - 4, roadY - 36, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isPaid ? '#10b981' : '#64748b';
+        ctx.beginPath();
+        ctx.arc(x + 6, roadY - 36, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Sinar Laser Hijau Scanner QR
+        if (laserTimer > 0) {
+          ctx.save();
+          ctx.fillStyle = `rgba(16, 185, 129, ${0.38 * laserTimer})`;
+          ctx.beginPath();
+          ctx.moveTo(x - 12, roadY - 46);
+          ctx.lineTo(x - 44, roadY - 60);
+          ctx.lineTo(x - 44, roadY - 26);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Kilau Pembayaran Rp 2.000 / Tap Kartu
+        if (payTimer > 0) {
+          ctx.save();
+          ctx.fillStyle = payMethod === 'tap' ? '#8b5cf6' : '#10b981';
+          ctx.font = 'bold 10px monospace';
+          ctx.textAlign = 'center';
+          const label = payMethod === 'tap' ? 'TAP OK!' : 'Rp 2.000 OK!';
+          ctx.fillText(label, x, roadY - 76 - (1 - payTimer) * 12);
+          ctx.restore();
+        }
+
+        // Tiang Engsel Palang Keluar
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(x + 18, roadY - 34, 10, 34);
+
+        // Palang Parkir Keluar
+        ctx.save();
+        ctx.translate(x + 23, roadY - 28);
+        ctx.rotate(gateAngle);
+        const barLen = 58;
+        for (let i = 0; i < barLen; i += 10) {
+          ctx.fillStyle = (i / 10) % 2 === 0 ? '#ef4444' : '#ffffff';
+          ctx.fillRect(i, -3, 10, 6);
+        }
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(0, -3, barLen, 6);
+        ctx.restore();
+      }
+
+      function drawMotorbike(ctx, x, roadY, wheelAngle, tilt, hasTicket) {
+        ctx.save();
+        ctx.translate(x, roadY);
+        ctx.rotate(tilt);
+
+        const wheelR = 11;
+        const rearX = -17;
+        const frontX = 17;
+        const wheelY = -wheelR;
+
+        // Roda Belakang & Depan
+        [rearX, frontX].forEach(wx => {
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(wx, wheelY, wheelR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(wx, wheelY, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Jari-jari berputar
+          ctx.save();
+          ctx.translate(wx, wheelY);
+          ctx.rotate(wheelAngle);
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(-5, 0);
+          ctx.lineTo(5, 0);
+          ctx.moveTo(0, -5);
+          ctx.lineTo(0, 5);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Rangka & Bodi Sepeda Motor
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(-21, -16);
+        ctx.lineTo(-4, -24);
+        ctx.lineTo(10, -24);
+        ctx.lineTo(18, -14);
+        ctx.lineTo(-16, -13);
+        ctx.closePath();
+        ctx.fill();
+
+        // Jok Motor
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-16, -26, 17, 4);
+
+        // Stang & Lampu Depan
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(11, -23);
+        ctx.lineTo(15, -34);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(19, -25, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pengendara (Jaket & Helm)
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-6, -42, 11, 16); // Badan
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(3, -38);
+        ctx.lineTo(14, -33); // Lengan ke stang
+        ctx.stroke();
+
+        // Helm Pengendara
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(0, -49, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Visor Helm
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(2, -51, 5.5, 4);
+
+        // Ikon Karcis QR kecil melayang di atas pengendara jika sudah mengambil karcis
+        if (hasTicket) {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(-8, -69, 16, 11);
+          ctx.strokeRect(-8, -69, 16, 11);
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-5, -66, 4, 4);
+          ctx.fillRect(1, -66, 4, 4);
+        }
+
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // 9. EDITOR GRAF, KONSTRUKSI SUBSET, TABEL 5-TUPLE & JSON
+      // =====================================================================
+      function setTool(toolName) {
+        state.tool = toolName;
+        state.pendingEdgeFrom = null;
+        document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tool === toolName);
+        });
+        renderGraph();
+      }
+
+      function selectItem(type, id) {
+        state.selected = { type, id };
+        updateSelectionBar();
+        renderGraph();
+      }
+
+      function clearSelection() {
+        state.selected = null;
+        state.pendingEdgeFrom = null;
+        updateSelectionBar();
+        renderGraph();
+      }
+
+      function updateSelectionBar() {
+        if (!state.selected) {
+          el.selectionBar.classList.add('hidden');
+          return;
+        }
+        el.selectionBar.classList.remove('hidden');
+
+        if (state.selected.type === 'node') {
+          const node = state.nodes.find(n => n.id === state.selected.id);
+          if (!node) { clearSelection(); return; }
+          el.selTypeTag.textContent = `State ${node.id}`;
+          el.selNodeControls.style.display = 'flex';
+          el.selEdgeControls.style.display = 'none';
+          el.selNodeLabel.value = node.label;
+          el.selNodeInitial.checked = !!node.isInitial;
+          el.selNodeAccept.checked = !!node.isAccept;
+        } else {
+          const edge = state.transitions.find(t => t.id === state.selected.id);
+          if (!edge) { clearSelection(); return; }
+          el.selTypeTag.textContent = 'Transisi';
+          el.selNodeControls.style.display = 'none';
+          el.selEdgeControls.style.display = 'flex';
+          el.selEdgeRoute.textContent = `${edge.from} → ${edge.to}`;
+          el.selEdgeSymbols.value = edge.symbols.join(', ');
+        }
+      }
+
+      function handleNodePointerDown(e, node) {
+        if (state.tool === 'delete') {
+          deleteNode(node.id);
+          return;
+        }
+        if (state.tool === 'add-transition') {
+          if (!state.pendingEdgeFrom) {
+            state.pendingEdgeFrom = node.id;
+            showToast(`State asal: ${node.id} (${node.label}) — klik state tujuan`);
+            renderGraph();
+          } else {
+            const fromId = state.pendingEdgeFrom;
+            const toId = node.id;
+            state.pendingEdgeFrom = null;
+            renderGraph();
+            openSymbolModal(fromId, toId);
+          }
+          return;
+        }
+
+        selectItem('node', node.id);
+        const pt = clientToWorld(e.clientX, e.clientY);
+        state.draggingNodeId = node.id;
+        state.dragOffset = { x: pt.x - node.x, y: pt.y - node.y };
+        state.movedDuringDrag = false;
+      }
+
+      function addNodeAt(x, y) {
+        let idx = state.nodes.length;
+        let candidate = `q${idx}`;
+        while (state.nodes.some(n => n.id === candidate)) {
+          idx++;
+          candidate = `q${idx}`;
+        }
+        const newNode = {
+          id: candidate,
+          label: `State_${idx}`,
+          x: Math.round(x),
+          y: Math.round(y),
+          isInitial: state.nodes.length === 0,
+          isAccept: false
+        };
+        state.nodes.push(newNode);
+        selectItem('node', newNode.id);
+        onGraphMutated();
+      }
+
+      function deleteNode(nodeId) {
+        state.nodes = state.nodes.filter(n => n.id !== nodeId);
+        state.transitions = state.transitions.filter(t => t.from !== nodeId && t.to !== nodeId);
+        if (state.nodes.length > 0 && !state.nodes.some(n => n.isInitial)) {
+          state.nodes[0].isInitial = true;
+        }
+        if (state.selected?.id === nodeId) clearSelection();
+        onGraphMutated();
+      }
+
+      function deleteTransition(edgeId) {
+        state.transitions = state.transitions.filter(t => t.id !== edgeId);
+        if (state.selected?.id === edgeId) clearSelection();
+        onGraphMutated();
+      }
+
+      function autoLayoutGraph() {
+        if (state.nodes.length === 0) return;
+        const initNode = getInitialNode();
+        const layers = new Map();
+        const visited = new Set();
+        const queue = [];
+
+        if (initNode) {
+          layers.set(initNode.id, 0);
+          visited.add(initNode.id);
+          queue.push(initNode.id);
+        }
+
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          const lvl = layers.get(curr);
+          state.transitions.forEach(tr => {
+            if (tr.from === curr && !visited.has(tr.to)) {
+              visited.add(tr.to);
+              layers.set(tr.to, lvl + 1);
+              queue.push(tr.to);
+            }
+          });
+        }
+
+        state.nodes.forEach(n => {
+          if (!layers.has(n.id)) layers.set(n.id, 0);
+        });
+
+        const buckets = new Map();
+        state.nodes.forEach(n => {
+          const l = layers.get(n.id);
+          if (!buckets.has(l)) buckets.set(l, []);
+          buckets.get(l).push(n);
+        });
+
+        Array.from(buckets.keys()).sort((a, b) => a - b).forEach(lvl => {
+          const group = buckets.get(lvl);
+          const totalH = (group.length - 1) * 145;
+          group.forEach((n, idx) => {
+            n.x = 115 + lvl * 155;
+            n.y = 240 - totalH / 2 + idx * 145;
+          });
+        });
+
+        renderGraph();
+        fitView();
+        syncJsonExportBox();
+      }
+
+      function fitView() {
+        if (state.nodes.length === 0) {
+          state.viewport = { panX: 0, panY: 0, scale: 1 };
+          updateViewportTransform();
+          return;
+        }
+        const rect = el.svg.getBoundingClientRect();
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        state.nodes.forEach(n => {
+          minX = Math.min(minX, n.x - 60);
+          maxX = Math.max(maxX, n.x + 60);
+          minY = Math.min(minY, n.y - 70);
+          maxY = Math.max(maxY, n.y + 60);
+        });
+        const gw = Math.max(120, maxX - minX);
+        const gh = Math.max(120, maxY - minY);
+        const usableW = Math.max(200, rect.width - 96);
+        const usableH = Math.max(180, rect.height - 96);
+        const scale = Math.min(1.08, Math.max(0.4, Math.min(usableW / gw, usableH / gh)));
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+        state.viewport.scale = scale;
+        state.viewport.panX = rect.width * 0.52 - cx * scale;
+        state.viewport.panY = rect.height * 0.48 - cy * scale;
+        updateViewportTransform();
+      }
+
+      let modalContext = null;
+      function openSymbolModal(fromId, toId) {
+        modalContext = { fromId, toId };
+        el.symbolModalTitle.textContent = `Transisi: ${fromId} → ${toId}`;
+        el.symbolModalInput.value = '';
+        el.modalSymbol.classList.remove('hidden');
+        setTimeout(() => el.symbolModalInput.focus(), 20);
+      }
+
+      function closeSymbolModal() {
+        modalContext = null;
+        el.modalSymbol.classList.add('hidden');
+      }
+
+      function commitSymbolModal() {
+        if (!modalContext) return;
+        const syms = parseSymbolList(el.symbolModalInput.value);
+        if (syms.length === 0) {
+          showToast('Masukkan minimal 1 simbol aksi (atau ε)');
+          return;
+        }
+        const existing = state.transitions.find(
+          t => t.from === modalContext.fromId && t.to === modalContext.toId
+        );
+        if (existing) {
+          existing.symbols = Array.from(new Set([...existing.symbols, ...syms]));
+          selectItem('edge', existing.id);
+        } else {
+          const newEdge = {
+            id: `e_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+            from: modalContext.fromId,
+            to: modalContext.toId,
+            symbols: syms
+          };
+          state.transitions.push(newEdge);
+          selectItem('edge', newEdge.id);
+        }
+        closeSymbolModal();
+        onGraphMutated();
+      }
+
+      // Pembaruan Tabel Transisi & 5-Tuple
+      function renderFormalTupleAndTable() {
+        const alphabet = getAlphabet();
+        const initNode = getInitialNode();
+        const acceptNodes = state.nodes.filter(n => n.isAccept);
+
+        const qList = state.nodes.map(n => `${n.id}(${n.label})`).join(', ') || '∅';
+        const sigList = alphabet.join(', ') || '∅';
+        const q0Label = initNode ? `${initNode.id} (${initNode.label})` : '∅';
+        const fList = acceptNodes.map(n => `${n.id}(${n.label})`).join(', ') || '∅';
+
+        el.formalTupleBox.innerHTML =
+          `<div><strong>Q (Himpunan State)</strong> = { ${qList} }</div>` +
+          `<div><strong>Σ (Alfabet Input)</strong> = { ${sigList} }</div>` +
+          `<div><strong>q₀ (State Awal)</strong> = ${q0Label}</div>` +
+          `<div><strong>F (State Penerima)</strong> = { ${fList} }</div>`;
+
+        const cols = [...alphabet, EPS];
+        const nodeMap = new Map(state.nodes.map(n => [n.id, n]));
+        let html = '<table class="trans-table"><thead><tr><th>State</th>';
+        cols.forEach(c => { html += `<th>${c}</th>`; });
+        html += '</tr></thead><tbody>';
+
+        state.nodes.forEach(n => {
+          const prefix = `${n.isInitial ? '→' : ''}${n.isAccept ? '*' : ''}`;
+          html += `<tr><td><strong>${prefix}${n.id} (${n.label})</strong></td>`;
+          cols.forEach(sym => {
+            const targets = new Set();
+            state.transitions.forEach(tr => {
+              if (tr.from === n.id && tr.symbols.includes(sym)) {
+                const dest = nodeMap.get(tr.to);
+                if (dest) targets.add(dest.id);
+              }
+            });
+            const cell = targets.size === 0
+              ? '<span style="color:#94a3b8;">∅</span>'
+              : `{${Array.from(targets).join(', ')}}`;
+            html += `<td>${cell}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+        el.transitionMatrixWrap.innerHTML = html;
+      }
+
+      // Subset Construction (ε-NFA -> DFA)
+      function computeSubsetConstruction() {
+        const initNode = getInitialNode();
+        if (!initNode) {
+          showToast('State awal belum ditentukan');
+          return;
+        }
+        const alphabet = getAlphabet();
+        const includeTrap = el.chkIncludeTrap.checked;
+
+        const keyOf = set => Array.from(set).sort().join('|');
+        const labelOf = set => {
+          if (set.size === 0) return '∅';
+          return `{${Array.from(set).sort().join(', ')}}`;
+        };
+
+        const startClosure = computeEpsilonClosure([initNode.id]).closure;
+        const queue = [startClosure];
+        const subsetMap = new Map();
+        let counter = 0;
+
+        const registerSubset = (subSet, isInit) => {
+          const k = keyOf(subSet);
+          if (!subsetMap.has(k)) {
+            const dfaId = subSet.size === 0 ? 'Trap' : `D${counter++}`;
+            const isAcc = Array.from(subSet).some(id => state.nodes.find(n => n.id === id)?.isAccept);
+            subsetMap.set(k, {
+              id: dfaId,
+              key: k,
+              subsetLabel: labelOf(subSet),
+              isInitial: isInit,
+              isAccept: isAcc,
+              transitions: {}
+            });
+          }
+          return subsetMap.get(k);
+        };
+
+        registerSubset(startClosure, true);
+
+        while (queue.length > 0) {
+          const currSet = queue.shift();
+          const currEntry = subsetMap.get(keyOf(currSet));
+
+          alphabet.forEach(sym => {
+            const moveSet = new Set();
+            state.transitions.forEach(tr => {
+              if (currSet.has(tr.from) && tr.symbols.includes(sym)) {
+                moveSet.add(tr.to);
+              }
+            });
+            const nextClosed = computeEpsilonClosure(moveSet).closure;
+            if (nextClosed.size === 0 && !includeTrap) {
+              currEntry.transitions[sym] = null;
+              return;
+            }
+            const nextKey = keyOf(nextClosed);
+            const existed = subsetMap.has(nextKey);
+            const nextEntry = registerSubset(nextClosed, false);
+            currEntry.transitions[sym] = nextEntry.id;
+            if (!existed) {
+              queue.push(nextClosed);
+            }
+          });
+        }
+
+        const rows = Array.from(subsetMap.values());
+        state.subset.table = { alphabet, rows };
+        el.btnApplySubset.disabled = false;
+
+        let html = '<table class="trans-table"><thead><tr><th>DFA State</th><th>Subset ε-NFA</th>';
+        alphabet.forEach(sym => { html += `<th>${sym}</th>`; });
+        html += '</tr></thead><tbody>';
+        rows.forEach(r => {
+          const tag = `${r.isInitial ? '→' : ''}${r.isAccept ? '*' : ''}`;
+          html += `<tr><td><strong>${tag}${r.id}</strong></td><td>${r.subsetLabel}</td>`;
+          alphabet.forEach(sym => {
+            html += `<td>${r.transitions[sym] || '—'}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+        el.subsetTableWrap.innerHTML = html;
+        showToast(`Berhasil menghitung ${rows.length} state DFA`);
+      }
+
+      function applySubsetToCanvas() {
+        if (!state.subset.table) return;
+        state.subset.backupNfa = {
+          nodes: JSON.parse(JSON.stringify(state.nodes)),
+          transitions: JSON.parse(JSON.stringify(state.transitions))
+        };
+
+        const { alphabet, rows } = state.subset.table;
+        const cols = Math.max(2, Math.ceil(Math.sqrt(rows.length)));
+        const newNodes = rows.map((r, idx) => ({
+          id: r.id,
+          label: r.subsetLabel,
+          x: 120 + (idx % cols) * 165,
+          y: 120 + Math.floor(idx / cols) * 145,
+          isInitial: r.isInitial,
+          isAccept: r.isAccept
+        }));
+
+        const edgeMap = new Map();
+        rows.forEach(r => {
+          alphabet.forEach(sym => {
+            const targetId = r.transitions[sym];
+            if (!targetId) return;
+            const pairKey = `${r.id}->${targetId}`;
+            if (!edgeMap.has(pairKey)) {
+              edgeMap.set(pairKey, {
+                id: `dfa_${r.id}_${targetId}`,
+                from: r.id,
+                to: targetId,
+                symbols: []
+              });
+            }
+            edgeMap.get(pairKey).symbols.push(sym);
+          });
+        });
+
+        state.nodes = newNodes;
+        state.transitions = Array.from(edgeMap.values());
+        el.btnRestoreNfa.disabled = false;
+        el.modalSubset.classList.add('hidden');
+        clearSelection();
+        onGraphMutated();
+        fitView();
+        showToast('Hasil DFA diterapkan ke kanvas');
+      }
+
+      function restoreOriginalNfa() {
+        if (!state.subset.backupNfa) return;
+        state.nodes = state.subset.backupNfa.nodes;
+        state.transitions = state.subset.backupNfa.transitions;
+        state.subset.backupNfa = null;
+        el.btnRestoreNfa.disabled = true;
+        clearSelection();
+        onGraphMutated();
+        fitView();
+        showToast('NFA asli dikembalikan');
+      }
+
+      // =====================================================================
+      // 10. PITA INPUT SIMULASI & TOMBOL AKSI PENGENDARA (ACTION PAD)
+      // =====================================================================
+      function syncTokensFromInput() {
+        const raw = el.tapeInput.value;
+        state.sim.tokens = raw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean);
+        resetSimulation();
+      }
+
+      function updateSimUI() {
+        el.tapeStrip.innerHTML = '';
+        if (state.sim.tokens.length === 0) {
+          const empty = document.createElement('span');
+          empty.style.cssText = 'font-family:var(--font-mono); font-size:11px; color:var(--text-light); padding:0 6px;';
+          empty.textContent = 'ε (pita kosong)';
+          el.tapeStrip.appendChild(empty);
+        } else {
+          state.sim.tokens.forEach((tok, idx) => {
+            const span = document.createElement('span');
+            span.className = 'tape-token';
+            if (idx < state.sim.index) span.classList.add('done');
+            if (idx === state.sim.index && state.sim.status !== 'ACCEPTED' && state.sim.status !== 'REJECTED') {
+              span.classList.add('current');
+            }
+            span.textContent = tok;
+            el.tapeStrip.appendChild(span);
+          });
+        }
+
+        const st = state.sim.status;
+        el.simStatusBadge.className = 'status-badge';
+        if (st === 'ACCEPTED') {
+          el.simStatusBadge.classList.add('status-accepted');
+          el.simStatusBadge.textContent = 'DITERIMA (KELUAR) ✓';
+        } else if (st === 'REJECTED') {
+          el.simStatusBadge.classList.add('status-rejected');
+          el.simStatusBadge.textContent = 'DITOLAK ✕';
+        } else if (st === 'RUNNING') {
+          el.simStatusBadge.classList.add('status-running');
+          el.simStatusBadge.textContent = 'BERJALAN';
+        } else {
+          el.simStatusBadge.classList.add('status-ready');
+          el.simStatusBadge.textContent = 'SIAP SIMULASI';
+        }
+
+        el.btnSimBack.disabled = state.sim.history.length === 0;
+      }
+
+      function renderActionPad() {
+        const baseOrder = ['ambil_karcis', 'ke_keluar', 'scan_qr', 'bayar_2000', 'tap_kartu'];
+        const alpha = getAlphabet();
+        const extra = alpha.filter(s => !baseOrder.includes(s));
+        const allSymbols = [...baseOrder.filter(s => alpha.includes(s) || baseOrder.includes(s)), ...extra];
+
+        const metaMap = {
+          ambil_karcis: { icon: '🎫', cls: 'act-qr' },
+          ke_keluar:    { icon: '🏍️', cls: '' },
+          scan_qr:      { icon: '📷', cls: 'act-qr' },
+          bayar_2000:   { icon: '💵', cls: 'act-pay' },
+          tap_kartu:    { icon: '💳', cls: 'act-tap' }
+        };
+
+        el.actionPadGrid.innerHTML = '';
+        allSymbols.forEach(sym => {
+          const meta = metaMap[sym] || { icon: '▶', cls: '' };
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `act-btn ${meta.cls}`.trim();
+          btn.dataset.actionToken = sym;
+          btn.textContent = `${meta.icon} ${sym}`;
+          el.actionPadGrid.appendChild(btn);
+        });
+
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'act-btn act-reset';
+        resetBtn.dataset.actionReset = 'true';
+        resetBtn.textContent = '↺ Reset';
+        el.actionPadGrid.appendChild(resetBtn);
+      }
+
+      function triggerRiderAction(token) {
+        bumpAnimGen();
+        stopPlayback();
+
+        if (state.sim.status === 'ACCEPTED' || state.sim.status === 'REJECTED') {
+          state.sim.tokens = [token];
+          el.tapeInput.value = token;
+          resetSimulation();
+          stepForward();
+          return;
+        }
+
+        const consumed = state.sim.tokens.slice(0, state.sim.index);
+        consumed.push(token);
+        state.sim.tokens = consumed;
+        el.tapeInput.value = consumed.join(' ');
+        stepForward();
+      }
+
+      // =====================================================================
+      // 11. MUAT PRESET, JSON EXPORT/IMPORT & EVENT LISTENERS
+      // =====================================================================
+      function onGraphMutated() {
+        renderActionPad();
+        resetSimulation();
+        syncJsonExportBox();
+      }
+
+      function loadPreset(key) {
+        const p = PRESETS[key] || PRESETS.lengkap;
+        bumpAnimGen();
+        stopPlayback();
+
+        state.nodes = JSON.parse(JSON.stringify(p.nodes));
+        state.transitions = JSON.parse(JSON.stringify(p.transitions));
+        state.subset.table = null;
+        state.subset.backupNfa = null;
+        el.btnApplySubset.disabled = true;
+        el.btnRestoreNfa.disabled = true;
+        el.subsetTableWrap.innerHTML = '<div style="padding:12px; font-size:11.5px; color:var(--text-light);">Klik <strong>Hitung Tabel Subset</strong> untuk melihat hasil konversi ε-NFA ke DFA.</div>';
+
+        el.presetSelect.value = key;
+        clearSelection();
+        renderActionPad();
+
+        el.tapeInput.value = p.sampleTape;
+        syncTokensFromInput();
+        fitView();
+        syncJsonExportBox();
+      }
+
+      function syncJsonExportBox() {
+        const payload = {
+          nama: 'Simulasi NFA Sistem Parkir QR Code',
+          nodes: state.nodes,
+          transitions: state.transitions,
+          pitaInput: state.sim.tokens.join(' ')
+        };
+        el.jsonTextarea.value = JSON.stringify(payload, null, 2);
+      }
+
+      function importFromJsonString(rawStr) {
+        try {
+          const obj = JSON.parse(rawStr);
+          if (!obj || !Array.isArray(obj.nodes) || !Array.isArray(obj.transitions)) {
+            throw new Error('Format JSON harus memiliki array "nodes" dan "transitions".');
+          }
+          state.nodes = obj.nodes.map((n, idx) => ({
+            id: String(n.id || `q${idx}`),
+            label: String(n.label || n.id || `State_${idx}`),
+            x: Number(n.x) || 120 + idx * 120,
+            y: Number(n.y) || 220,
+            isInitial: Boolean(n.isInitial),
+            isAccept: Boolean(n.isAccept)
+          }));
+          if (state.nodes.length > 0 && !state.nodes.some(n => n.isInitial)) {
+            state.nodes[0].isInitial = true;
+          }
+          state.transitions = obj.transitions.map((t, idx) => ({
+            id: String(t.id || `t_${idx}`),
+            from: String(t.from),
+            to: String(t.to),
+            symbols: Array.isArray(t.symbols)
+              ? t.symbols.map(normalizeSymbol).filter(Boolean)
+              : parseSymbolList(String(t.symbol || ''))
+          }));
+
+          if (typeof obj.pitaInput === 'string') {
+            el.tapeInput.value = obj.pitaInput;
+          }
+          clearSelection();
+          renderActionPad();
+          syncTokensFromInput();
+          fitView();
+          syncJsonExportBox();
+          el.modalJson.classList.add('hidden');
+          showToast('Konfigurasi NFA berhasil dimuat');
+        } catch (err) {
+          showToast(`Gagal memuat JSON: ${err.message}`);
+        }
+      }
+
+      // Event Interaksi Kanvas SVG (Pan, Zoom, Drag Node)
+      el.svg.addEventListener('pointerdown', e => {
+        if (e.target !== el.svg) return;
+        const pt = clientToWorld(e.clientX, e.clientY);
+
+        if (state.tool === 'add-state') {
+          addNodeAt(pt.x, pt.y);
+          return;
+        }
+
+        clearSelection();
+        state.panning = true;
+        state.panStart = {
+          x: e.clientX - state.viewport.panX,
+          y: e.clientY - state.viewport.panY
+        };
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (state.draggingNodeId) {
+          const node = state.nodes.find(n => n.id === state.draggingNodeId);
+          if (node) {
+            const pt = clientToWorld(e.clientX, e.clientY);
+            node.x = Math.round(pt.x - state.dragOffset.x);
+            node.y = Math.round(pt.y - state.dragOffset.y);
+            state.movedDuringDrag = true;
+            renderGraph();
+          }
+        } else if (state.panning) {
+          state.viewport.panX = e.clientX - state.panStart.x;
+          state.viewport.panY = e.clientY - state.panStart.y;
+          updateViewportTransform();
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (state.draggingNodeId) {
+          state.draggingNodeId = null;
+          if (state.movedDuringDrag) syncJsonExportBox();
+        }
+        state.panning = false;
+      });
+
+      el.svg.addEventListener('wheel', e => {
+        e.preventDefault();
+        const rect = el.svg.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.min(2.2, Math.max(0.35, state.viewport.scale * factor));
+        state.viewport.panX = mx - (mx - state.viewport.panX) * (newScale / state.viewport.scale);
+        state.viewport.panY = my - (my - state.viewport.panY) * (newScale / state.viewport.scale);
+        state.viewport.scale = newScale;
+        updateViewportTransform();
+      }, { passive: false });
+
+      $('btn-zoom-in').addEventListener('click', () => {
+        state.viewport.scale = Math.min(2.2, state.viewport.scale * 1.15);
+        updateViewportTransform();
+      });
+      $('btn-zoom-out').addEventListener('click', () => {
+        state.viewport.scale = Math.max(0.35, state.viewport.scale / 1.15);
+        updateViewportTransform();
+      });
+      $('btn-fit-view').addEventListener('click', fitView);
+      $('btn-auto-layout').addEventListener('click', autoLayoutGraph);
+
+      document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+        btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      });
+
+      // Inspector Bar
+      el.selNodeLabel.addEventListener('input', () => {
+        if (state.selected?.type !== 'node') return;
+        const node = state.nodes.find(n => n.id === state.selected.id);
+        if (node) {
+          node.label = el.selNodeLabel.value.trim() || node.id;
+          renderGraph();
+        }
+      });
+
+      el.selNodeInitial.addEventListener('change', () => {
+        if (state.selected?.type !== 'node') return;
+        if (el.selNodeInitial.checked) {
+          state.nodes.forEach(n => { n.isInitial = n.id === state.selected.id; });
+        } else {
+          const node = state.nodes.find(n => n.id === state.selected.id);
+          if (node) node.isInitial = false;
+        }
+        onGraphMutated();
+      });
+
+      el.selNodeAccept.addEventListener('change', () => {
+        if (state.selected?.type !== 'node') return;
+        const node = state.nodes.find(n => n.id === state.selected.id);
+        if (node) {
+          node.isAccept = el.selNodeAccept.checked;
+          onGraphMutated();
+        }
+      });
+
+      el.selEdgeSymbols.addEventListener('change', () => {
+        if (state.selected?.type !== 'edge') return;
+        const edge = state.transitions.find(t => t.id === state.selected.id);
+        if (!edge) return;
+        const syms = parseSymbolList(el.selEdgeSymbols.value);
+        if (syms.length === 0) {
+          deleteTransition(edge.id);
+          return;
+        }
+        edge.symbols = syms;
+        onGraphMutated();
+      });
+
+      $('btn-insert-eps').addEventListener('click', () => {
+        const cur = parseSymbolList(el.selEdgeSymbols.value);
+        if (!cur.includes(EPS)) cur.push(EPS);
+        el.selEdgeSymbols.value = cur.join(', ');
+        el.selEdgeSymbols.dispatchEvent(new Event('change'));
+      });
+
+      $('btn-delete-selected').addEventListener('click', () => {
+        if (!state.selected) return;
+        if (state.selected.type === 'node') deleteNode(state.selected.id);
+        else deleteTransition(state.selected.id);
+      });
+
+      // Header & Modals
+      el.presetSelect.addEventListener('change', () => loadPreset(el.presetSelect.value));
+
+      $('btn-open-subset').addEventListener('click', () => {
+        el.modalSubset.classList.remove('hidden');
+      });
+      $('btn-close-subset').addEventListener('click', () => {
+        el.modalSubset.classList.add('hidden');
+      });
+      el.btnComputeSubset.addEventListener('click', computeSubsetConstruction);
+      el.btnApplySubset.addEventListener('click', applySubsetToCanvas);
+      el.btnRestoreNfa.addEventListener('click', restoreOriginalNfa);
+
+      $('btn-open-table').addEventListener('click', () => {
+        renderFormalTupleAndTable();
+        el.modalTable.classList.remove('hidden');
+      });
+      $('btn-close-table').addEventListener('click', () => {
+        el.modalTable.classList.add('hidden');
+      });
+
+      $('btn-open-json').addEventListener('click', () => {
+        syncJsonExportBox();
+        el.modalJson.classList.remove('hidden');
+      });
+      $('btn-close-json').addEventListener('click', () => {
+        el.modalJson.classList.add('hidden');
+      });
+
+      $('btn-download-json').addEventListener('click', () => {
+        syncJsonExportBox();
+        const blob = new Blob([el.jsonTextarea.value], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'nfa-parkir-qrcode.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      $('btn-copy-json').addEventListener('click', () => {
+        syncJsonExportBox();
+        el.jsonTextarea.select();
+        document.execCommand('copy');
+        showToast('JSON berhasil disalin');
+      });
+
+      $('btn-load-json-text').addEventListener('click', () => {
+        importFromJsonString(el.jsonTextarea.value);
+      });
+
+      $('file-import-json').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => importFromJsonString(String(reader.result || ''));
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Modal Simbol Transisi
+      $('btn-sym-eps').addEventListener('click', () => {
+        const cur = parseSymbolList(el.symbolModalInput.value);
+        if (!cur.includes(EPS)) cur.push(EPS);
+        el.symbolModalInput.value = cur.join(', ');
+        el.symbolModalInput.focus();
+      });
+      $('btn-sym-cancel').addEventListener('click', closeSymbolModal);
+      $('btn-sym-ok').addEventListener('click', commitSymbolModal);
+      el.symbolModalInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') commitSymbolModal();
+        if (e.key === 'Escape') closeSymbolModal();
+      });
+
+      // Tape & Transport Controls
+      el.tapeInput.addEventListener('input', syncTokensFromInput);
+      $('btn-tape-clear').addEventListener('click', () => {
+        el.tapeInput.value = '';
+        syncTokensFromInput();
+      });
+      $('btn-sim-reset').addEventListener('click', resetSimulation);
+      el.btnSimBack.addEventListener('click', stepBackward);
+      el.btnSimPlay.addEventListener('click', togglePlay);
+      $('btn-sim-step').addEventListener('click', stepForward);
+      el.simSpeed.addEventListener('change', () => {
+        state.sim.speed = parseFloat(el.simSpeed.value) || 1;
+      });
+
+      // Delegasi Klik Tombol Aksi Pengendara
+      el.actionPadGrid.addEventListener('click', e => {
+        const resetBtn = e.target.closest('[data-action-reset]');
+        if (resetBtn) {
+          resetSimulation();
+          return;
+        }
+        const actBtn = e.target.closest('[data-action-token]');
+        if (actBtn) {
+          triggerRiderAction(actBtn.dataset.actionToken);
+        }
+      });
+
+      // Shortcut Keyboard Editor Graf
+      window.addEventListener('keydown', e => {
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (!el.modalSymbol.classList.contains('hidden')) return;
+
+        const key = e.key.toLowerCase();
+        if (key === 'v') setTool('select');
+        else if (key === 's') setTool('add-state');
+        else if (key === 't') setTool('add-transition');
+        else if (key === 'd') setTool('delete');
+      });
+
+      // =====================================================================
+      // 12. INISIALISASI APLIKASI & LOOP ANIMASI PARKIR
+      // =====================================================================
+      loadPreset('lengkap');
+      requestAnimationFrame(renderParkingLoop);
+    })();
+  </script>
+</body>
+</html>
